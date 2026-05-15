@@ -271,19 +271,36 @@ async function parseSuccessBody(
   }
 }
 
+const API_BASE = (() => {
+  try {
+    const raw = (import.meta as unknown as Record<string, Record<string, string>>).env?.VITE_API_URL ?? "";
+    return raw.replace(/\/$/, "");
+  } catch {
+    return "";
+  }
+})();
+
+function resolveInput(input: RequestInfo | URL): RequestInfo | URL {
+  if (!API_BASE) return input;
+  const url = resolveUrl(input);
+  if (url.startsWith("/")) return `${API_BASE}${url}`;
+  return input;
+}
+
 export async function customFetch<T = unknown>(
   input: RequestInfo | URL,
   options: CustomFetchOptions = {},
 ): Promise<T> {
   const { responseType = "auto", headers: headersInit, ...init } = options;
 
-  const method = resolveMethod(input, init.method);
+  const resolvedInput = resolveInput(input);
+  const method = resolveMethod(resolvedInput, init.method);
 
   if (init.body != null && (method === "GET" || method === "HEAD")) {
     throw new TypeError(`customFetch: ${method} requests cannot have a body.`);
   }
 
-  const headers = mergeHeaders(isRequest(input) ? input.headers : undefined, headersInit);
+  const headers = mergeHeaders(isRequest(resolvedInput) ? resolvedInput.headers : undefined, headersInit);
 
   if (
     typeof init.body === "string" &&
@@ -297,9 +314,9 @@ export async function customFetch<T = unknown>(
     headers.set("accept", DEFAULT_JSON_ACCEPT);
   }
 
-  const requestInfo = { method, url: resolveUrl(input) };
+  const requestInfo = { method, url: resolveUrl(resolvedInput) };
 
-  const response = await fetch(input, { ...init, method, headers });
+  const response = await fetch(resolvedInput, { ...init, method, headers });
 
   if (!response.ok) {
     const errorData = await parseErrorBody(response, method);
