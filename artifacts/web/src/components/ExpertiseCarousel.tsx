@@ -502,9 +502,19 @@ export function ExpertiseCarousel() {
                 }}
                 onClick={() => navigateTo(`/work?category=${item.slug.replace(/-/g, "_")}`)}
               >
-                {/* Full-card video / poster thumbnail */}
+                {/* Full-card background — static poster image on mobile (more reliable than iframe video) */}
                 <div className="absolute inset-0 bg-[#0a0a0a]">
-                  {item.video_url && <VideoBackground src={item.video_url} poster={item.poster_url} contained />}
+                  {item.poster_url ? (
+                    <img
+                      src={item.poster_url}
+                      alt=""
+                      aria-hidden="true"
+                      className="absolute inset-0 w-full h-full object-cover"
+                      style={{ opacity: 0.88 }}
+                    />
+                  ) : item.video_url ? (
+                    <VideoBackground src={item.video_url} poster={item.poster_url} contained />
+                  ) : null}
                 </div>
 
                 {/* Radial vignette — edges darken, centre pops */}
