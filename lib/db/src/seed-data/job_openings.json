@@ -1,0 +1,140 @@
+[
+  {
+    "title": "VFX Production Manager",
+    "department": "Production",
+    "location": "Bavdhan, Pune (In-Office)",
+    "type": "Full-time",
+    "description": "We're hiring a VFX Production Manager to join our team in Bavdhan, Pune (in-office).\n\n  The Production Manager plays a key role in driving daily and weekly project execution—turning high-level plans into clear schedules and actionable tasks. Working closely with the Producer, VFX Supervisor, and department leads, you'll ensure projects stay on track while actively supporting artists and coordinators.\n\n  This role is critical in ensuring smooth production flow—keeping teams aligned, removing blockers, and enabling artists to deliver high-quality work.",
+    "is_active": true,
+    "responsibilities": [
+      "Build and manage weekly schedules and artist workloads",
+      "Translate milestones into actionable plans",
+      "Identify risks early and resolve production challenges",
+      "Coordinate crewing and support cross-team communication",
+      "Maintain accurate tracking (ShotGrid) and client reporting",
+      "Ensure time tracking and data integrity"
+    ],
+    "skills_required": [
+      "5-7 years in VFX production (Coordinator or PM level)",
+      "Strong knowledge of VFX pipelines and workflows",
+      "Experience managing schedules and remote teams",
+      "Proficiency with ShotGrid, ftrack, Notion, or similar tools",
+      "Excellent organizational and problem-solving skills"
+    ]
+  },
+  {
+    "title": "Jr. Roto Artist",
+    "department": "Roto",
+    "location": "Bavdhan, Pune",
+    "type": "Full-time",
+    "description": "A lot of what a roto artist does is behind the scenes, so what you see in the final film does not really reflect their work. Much like a Compositor, their role is to help make each shot and all its components seamlessly fit together. They create mattes to help other artists build up a shot in different layers (either in front, alongside, or behind something in the live-action plate) and provide hold-outs that help other artists add shadows and reflections that match the plate.",
+    "is_active": true,
+    "responsibilities": [
+      "Use Silhouette, Nuke to create and track roto shapes and lines for various elements within a shot",
+      "Create roto mattes for Compositors and foreground mattes for Animators with a comprehensive understanding of how these mattes will be used",
+      "Shape creation/editing; shape animation by hand and with trackers; and shape compositing, fill modes, and opacity settings",
+      "Maintaining consistency of visuals and style throughout the production",
+      "Basic green and blue screen compositing"
+    ],
+    "skills_required": [
+      "Strong eye for colour and understand grain structure and successfully de-grains scans and re-grains paintwork for further use",
+      "Extensive understanding of 2D and 3D tracking and is able to create accurate, steady tracks",
+      "Able to handle complex shots with heavy motion blur, defocus, hair, fur, lots of layers, etc.",
+      "Drawing ability, accurate tracing skills with high attention to detail",
+      "Strong attention to detail along with sound technical and creative skills",
+      "Able to work well in a team with a solid understanding of the VFX pipeline"
+    ]
+  },
+  {
+    "title": "Mid-Level Compositor",
+    "department": "Compositing",
+    "location": "Bavdhan, Pune",
+    "type": "Full-time",
+    "description": "A Mid-Level VFX Compositing Artist (typically 3–5 years' experience) seamlessly integrates 2D/3D elements (CG, live-action, matte paintings) to create photorealistic shots, often with minimal supervision. They excel in Nuke, handling complex keying, roto, tracking, and colour grading to ensure continuity.",
+    "is_active": true,
+    "responsibilities": [
+      "Integrating 2D and 3D elements of a shot while balancing the creative and technical side of each component",
+      "Paint fixes, rotoscoping, chroma keying, colour and grading continuity, graining/degraining images",
+      "Stitching plates (live-action footage) together",
+      "Working with blue/green screen effects, creating mattes",
+      "Enhancing lighting effects and creating convincing shadows within a shot",
+      "Integrating rear projection into background images"
+    ],
+    "skills_required": [
+      "A solid understanding of composition, colour theory, and image properties",
+      "Strong understanding on the visual effects pipeline",
+      "Extensive Nuke knowledge and experience (demonstrated via showreel)",
+      "Photographic skills - understanding depth of field, shutter speed, lighting, aperture, composition, and framing",
+      "An understanding of stereo (3D) and anamorphic compositing in Nuke",
+      "Experience: 3–5 years in the VFX industry"
+    ]
+  },
+  {
+    "title": "Mid-Level Paint Artist",
+    "department": "Paint",
+    "location": "Bavdhan, Pune",
+    "type": "Full-time",
+    "description": "A Mid-Level VFX Paint Artist removes unwanted elements (rigs, wires, markers) and creates clean plates or textures, ensuring seamless integration with live-action footage. They work independently in software like Nuke or Photoshop, performing complex, frame-by-frame fixes, roto tasks, and collaborating closely with compositors to meet tight production deadlines.",
+    "is_active": true,
+    "responsibilities": [
+      "Plate Preparation & Cleanup: Removing cameras, crew, microphones, and blemishes, as well as fixing dirt or scratches on film",
+      "Rig/Wire Removal: Eliminating safety wires or harnesses from actors",
+      "Tracking Markers: Removing tracking dots or greenscreen markers from plates",
+      "Rotoscoping & Matte Creation: Creating precise mattes (masks) to isolate objects",
+      "Frame-by-Frame Painting: Using cloning, warping, and painting techniques to fill in removed areas convincingly",
+      "Continuity Maintenance: Ensuring that fixes are consistent across a sequence"
+    ],
+    "skills_required": [
+      "Software Proficiency: Strong knowledge of Nuke (essential), Photoshop, and sometimes After Effects or Silhouette",
+      "Experience: Usually 3–5 years of professional experience in a production environment",
+      "Technical Knowledge: Understanding of camera lens distortion, perspective, and tracking (matchmove)",
+      "Artistic Skills: Strong understanding of color, lighting, and anatomy",
+      "Efficiency: Ability to work quickly and independently on complex tasks"
+    ]
+  },
+  {
+    "title": "Sr. Level Paint Artist",
+    "department": "Paint",
+    "location": "Bavdhan, Pune",
+    "type": "Full-time",
+    "description": "A Senior VFX Paint Artist removes, adds, or fixes elements in live-action footage (rigs, wires, trackers) using advanced techniques, ensuring high-quality, seamless plate preparation for compositing. They mentor junior artists, handle complex, high-priority shots, and utilize tools like Nuke and Silhouette for painting, tracking, and projection.",
+    "is_active": true,
+    "responsibilities": [
+      "Complex Cleanup: Remove wires, rigs, tracking markers, crew, and unwanted elements from footage",
+      "Frame-by-Frame & Procedural Paint: Use advanced paint techniques for both static and moving footage",
+      "Plate Preparation: Create clean plates, including tracking, planar tracking, and image restoration",
+      "Technical Artistry: Match grain, color, saturation, and motion blur for seamless integration",
+      "Advanced Techniques: Utilize Camera and UV Projections in Nuke for complex, multi-frame paint-outs",
+      "Mentorship: Mentor and support junior artists, providing feedback on techniques and efficiency",
+      "Quality Control: Ensure all work adheres to the high standards of supervisors and compositors"
+    ],
+    "skills_required": [
+      "Software Proficiency: Expert knowledge of Nuke and Silhouette",
+      "Experience: Usually requires 5+ years of experience in the film/VFX industry",
+      "Technical Skills: Strong understanding of 2D/planar tracking, camera projections, and grain management",
+      "Artistic Eye: Exceptional attention to detail in color, composition, and lighting",
+      "Problem Solving: Ability to solve complex, non-standard paint challenges"
+    ]
+  },
+  {
+    "title": "Mid-Level Roto Artist",
+    "department": "Roto",
+    "location": "Bavdhan, Pune",
+    "type": "Full-time",
+    "description": "A Mid-Level VFX Roto Artist creates precise, frame-by-frame digital mattes to isolate elements (characters, props, hair) from live-action footage. This role handles complex, high-shot-count, or fast-paced sequences with minimal supervision, often combining rotoscoping with cleanup/paint tasks.",
+    "is_active": true,
+    "responsibilities": [
+      "Complex Roto: Generating accurate mattes for complex motion, motion blur, and occlusions",
+      "Quality Control (QC): Reviewing own work to meet industry standards and ensuring consistency across sequences",
+      "Collaboration: Working closely with compositors and VFX supervisors to fulfill pipeline needs",
+      "Tracking: Utilizing mocha Pro or planar tracking for efficient roto",
+      "Mentorship: Assisting Junior Roto artists with troubleshooting and techniques"
+    ],
+    "skills_required": [
+      "Software: Proficiency in Silhouette VFX, Foundry Nuke, and/or mocha Pro",
+      "Technical Skills: Strong understanding of edge definition, motion blur, and tracking",
+      "Efficiency: Ability to manage deadlines and handle high-volume, complex shots independently",
+      "Experience: 3–5 years in the VFX industry"
+    ]
+  }
+]

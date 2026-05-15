@@ -1,0 +1,23 @@
+[
+  {
+    "name": "Riaz Patel",
+    "role": "Head of VFX",
+    "photo_url": "/images/team/riaz-patel.png",
+    "bio": "Industry veteran with 15+ years in compositing — DNEG, Pixomondo, BaseFX, The Mill and Prime Focus. Driving the artist-first culture at Open Slate.",
+    "display_order": 1
+  },
+  {
+    "name": "Swapnil Kharche",
+    "role": "Cofounder",
+    "photo_url": "/images/team/swapnil-kharche.png",
+    "bio": "MIT Pune alum with 14+ years across pharma, automotive and real estate. Leads client communication, project management and HR operations.",
+    "display_order": 2
+  },
+  {
+    "name": "Abhishek Kulkarni",
+    "role": "Cofounder",
+    "photo_url": "/images/team/abhishek-kulkarni.png",
+    "bio": "Heads VFX production at Open Slate — schedules, deliveries and resources for Netflix and international clients.",
+    "display_order": 3
+  }
+]

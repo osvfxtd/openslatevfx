@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en" style="background:#000;color-scheme:dark;">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#000000" />
+    <title>Open Slate VFX</title>
+    <meta name="description" content="Open Slate is a Pune-Based VFX Studio for Films, Ads & Brands. We craft world-class visual effects for film, streaming, and advertising." />
+
+    <!-- Open Graph / Facebook / WhatsApp -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Open Slate VFX" />
+    <meta property="og:title" content="Open Slate VFX — Crafting Realities" />
+    <meta property="og:description" content="Pune-Based VFX Studio for Films, Ads & Brands. World-class visual effects for film, streaming, and advertising." />
+    <meta property="og:image" content="/images/mission-room.png" />
+    <meta property="og:image:width" content="1254" />
+    <meta property="og:image:height" content="1254" />
+    <meta property="og:image:alt" content="Open Slate VFX interior" />
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Open Slate VFX — Crafting Realities" />
+    <meta name="twitter:description" content="Boutique VFX studio in Pune, India. World-class visual effects for film, streaming, and advertising." />
+    <meta name="twitter:image" content="/images/mission-room.png" />
+    <meta name="twitter:image:alt" content="Open Slate VFX interior" />
+
+    <link rel="icon" type="image/png" href="/logo.png" />
+    <link rel="apple-touch-icon" href="/logo.png" />
+    <meta name="robots" content="index, follow" />
+    <meta name="keywords" content="VFX studio, visual effects, film VFX, Pune VFX studio, compositing, CG animation, Unreal Engine, advertising VFX, Open Slate VFX" />
+    <meta name="author" content="Open Slate VFX" />
+    <meta property="og:url" content="https://openslatevfx.com/" />
+    <meta name="twitter:site" content="@openslatevfx" />
+
+    <!-- Preconnect to external domains for faster loads -->
+    <link rel="preconnect" href="https://player.vimeo.com" />
+    <link rel="preconnect" href="https://i.vimeocdn.com" />
+    <link rel="preconnect" href="https://play.gumlet.io" />
+    <link rel="preconnect" href="https://cdn.gumlet.com" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="dns-prefetch" href="https://img.youtube.com" />
+    <link rel="dns-prefetch" href="https://www.youtube-nocookie.com" />
+
+    <!-- Organization JSON-LD Schema -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "ProfessionalService",
+      "@id": "https://openslatevfx.com/#organization",
+      "name": "Open Slate VFX",
+      "alternateName": "OpenSlate VFX",
+      "url": "https://openslatevfx.com",
+      "logo": "https://openslatevfx.com/logo.png",
+      "image": "https://openslatevfx.com/images/mission-room.png",
+      "description": "Open Slate is a boutique VFX studio based in Pune, India. We craft world-class visual effects for film, streaming, and advertising.",
+      "foundingDate": "2018",
+      "address": {
+        "@type": "PostalAddress",
+        "addressLocality": "Pune",
+        "addressRegion": "Maharashtra",
+        "addressCountry": "IN"
+      },
+      "areaServed": "Worldwide",
+      "serviceType": ["Visual Effects", "Compositing", "CG Animation", "Unreal Engine Previz", "Advertising VFX"],
+      "sameAs": [
+        "https://www.instagram.com/openslatevfx",
+        "https://vimeo.com/openslatevfx",
+        "https://www.linkedin.com/company/openslatevfx"
+      ]
+    }
+    </script>
+    <style>
+      /* ============================================================
+         DO NOT GIVE #root A BACKGROUND COLOR. EVER.
+         ============================================================
+         The animated cube-grid background lives in a fixed-position
+         element with negative z-index. Per the CSS painting algorithm,
+         non-positioned block backgrounds (like #root) paint AFTER
+         negative-z descendants, so any opaque #root background will
+         silently cover the entire scene and the page will look pure
+         black with no JS error to debug.
+
+         The base page color is set on <html> and <body> instead — those
+         paint earlier than negative-z descendants, so they don't cover
+         the scene. Keep #root transparent (the !important is a guard
+         against accidental overrides from utility CSS).
+
+         A runtime check in src/components/DarkBackground.tsx will also
+         log a loud warning in dev mode if #root ever becomes opaque. */
+      html, body { background: #000 !important; margin: 0; }
+      #root { background: transparent !important; min-height: 100vh; }
+    </style>
+  </head>
+  <body style="background:#000;visibility:hidden;">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

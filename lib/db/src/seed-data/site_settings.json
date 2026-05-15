@@ -1,0 +1,27 @@
+[
+  {
+    "key": "showreel_url",
+    "value": "https://vimeo.com/1185780274?h=3898a9a6aa",
+    "label": "Showreel Video URL"
+  },
+  {
+    "key": "why_video_url",
+    "value": "https://media.w3.org/2010/05/bunny/movie.mp4",
+    "label": "Why Section Video URL"
+  },
+  {
+    "key": "logo_url",
+    "value": "/logo.png",
+    "label": "Logo Image URL"
+  },
+  {
+    "key": "before_video_url",
+    "value": "https://play.gumlet.io/embed/6a05da7e9981f11df3183018",
+    "label": "Before/After — Before Video URL (Gumlet embed)"
+  },
+  {
+    "key": "after_video_url",
+    "value": "https://play.gumlet.io/embed/6a05da7e9981f11df3183016",
+    "label": "Before/After — After Video URL (Gumlet embed)"
+  }
+]

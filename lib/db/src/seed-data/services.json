@@ -1,0 +1,92 @@
+[
+  {
+    "slug": "film-tv",
+    "title": "Film & TV",
+    "description": "From blockbuster sequences to prestige television, we deliver frame-perfect visual effects that seamlessly integrate with live-action footage. Every pixel, every frame, built to endure.",
+    "features": [
+      "Compositing & colour integration",
+      "Digital environment creation",
+      "Character & creature VFX",
+      "On-set supervision & data capture",
+      "Green screen / blue screen keying",
+      "Sky replacement & set extension",
+      "Crowd duplication & simulation",
+      "Digital intermediate & colour science"
+    ],
+    "price_from": 25000,
+    "video_url": "https://play.gumlet.io/embed/6a019bc7d4e28d9d1cbf74cc",
+    "carousel_tag": "01 — VFX · Color · Compositing"
+  },
+  {
+    "slug": "ai",
+    "title": "Generative AI",
+    "description": "We sit at the frontier of machine-learning and creativity — deploying neural rendering, diffusion pipelines and generative tools to accelerate production and unlock impossibilities.",
+    "features": [
+      "Stable Diffusion & ControlNet integration",
+      "AI style transfer for film looks",
+      "Generative background synthesis",
+      "AI-assisted rotoscoping",
+      "Neural upscaling & restoration",
+      "Runway ML & Pika video generation",
+      "De-aging & face replacement",
+      "Prompt-engineering pipelines"
+    ],
+    "price_from": 12000,
+    "video_url": "https://play.gumlet.io/embed/69f8308c609709b32f9b5c5b",
+    "carousel_tag": "03 — ML · NeRF · Diffusion"
+  },
+  {
+    "slug": "advertising",
+    "title": "Advertising & Brand",
+    "description": "Campaigns that stop the scroll and define brands. We craft high-impact commercial visual effects and motion design that speak the language of luxury and performance.",
+    "features": [
+      "Product CGI & visualisation",
+      "Motion graphics integration",
+      "Hyper-real retouching & cleanup",
+      "3D animation & simulation",
+      "Social-optimised deliverables",
+      "Brand-accurate colour workflows",
+      "Fast-turnaround delivery",
+      "Multi-platform asset mastering"
+    ],
+    "price_from": 8000,
+    "video_url": "https://media.w3.org/2010/05/video/movie_300.mp4",
+    "carousel_tag": "02 — Motion · CG · Brand"
+  },
+  {
+    "slug": "unreal",
+    "title": "Unreal Previz & Post Viz",
+    "description": "Real-time world-building on LED volumes. We design virtual production environments and interactive experiences that collapse the boundary between physical and digital.",
+    "features": [
+      "LED volume & in-camera VFX",
+      "Real-time environment authoring",
+      "nDisplay & Renderstream setup",
+      "Motion capture integration",
+      "Virtual scouting & pre-vis",
+      "Cinematic rendering & cinematics",
+      "XR stage support",
+      "UE5 Nanite & Lumen worlds"
+    ],
+    "price_from": 35000,
+    "video_url": "https://media.w3.org/2010/05/bunny/trailer.mp4",
+    "carousel_tag": "04 — Previz · Post Viz · Real-time"
+  },
+  {
+    "slug": "production-post",
+    "title": "Web Series",
+    "description": "End-to-end production and post services including editorial, colour grading, audio, and delivery — ensuring your project reaches audiences in perfect condition across all platforms.",
+    "features": [
+      "Offline & online editorial",
+      "DI colour grading (Resolve)",
+      "Sound design & mix",
+      "Versioning & localisation",
+      "HDR & Dolby Vision mastering",
+      "Netflix, Apple TV+, IMAX delivery specs",
+      "Archiving & deliverables management",
+      "DCP creation & cinema delivery"
+    ],
+    "price_from": 15000,
+    "video_url": "https://media.w3.org/2010/05/video/movie_300.mp4",
+    "carousel_tag": "05 — Series · Post · Grade"
+  }
+]

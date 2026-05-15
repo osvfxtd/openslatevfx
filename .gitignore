@@ -1,0 +1,49 @@
+# ─── Dependencies ─────────────────────────────────────────────────────────────
+node_modules/
+.pnpm-store/
+
+# ─── Build output ─────────────────────────────────────────────────────────────
+dist/
+tmp/
+out-tsc/
+*.tsbuildinfo
+.expo/
+.expo-shared/
+
+# ─── Environment & secrets — NEVER commit .env files ─────────────────────────
+.env
+.env.*
+!.env.example
+
+# ─── Replit-specific files ────────────────────────────────────────────────────
+.replit
+replit.nix
+.replitignore
+replit.md
+.agents/
+.local/
+.cache/
+
+# ─── Uploaded / scratch assets ────────────────────────────────────────────────
+attached_assets/
+*.zip
+
+# ─── OS & editor ──────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+
+# ─── Logs ─────────────────────────────────────────────────────────────────────
+*.log
+npm-debug.log*
+yarn-error.log
+pnpm-debug.log*
+
+# ─── Test / coverage ──────────────────────────────────────────────────────────
+coverage/
+.nyc_output/

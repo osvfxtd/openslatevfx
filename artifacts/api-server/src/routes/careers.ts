@@ -1,0 +1,116 @@
+import { Router, type IRouter } from "express";
+import multer from "multer";
+import { db, jobOpeningsTable, jobApplicationsTable } from "@workspace/db";
+import { eq } from "drizzle-orm";
+import { z } from "zod";
+import rateLimit from "express-rate-limit";
+import { sendApplicationAlert } from "../lib/mailer.js";
+
+const router: IRouter = Router();
+
+const applyLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many applications from this IP. Please try again later." },
+  skipSuccessfulRequests: false,
+});
+
+const ALLOWED_RESUME_MIMETYPES = new Set([
+  "application/pdf",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+]);
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    if (ALLOWED_RESUME_MIMETYPES.has(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new Error("Only PDF, DOC, or DOCX files are allowed"));
+    }
+  },
+});
+
+router.get("/", async (_req, res) => {
+  const jobs = await db.select().from(jobOpeningsTable)
+    .where(eq(jobOpeningsTable.is_active, true))
+    .orderBy(jobOpeningsTable.created_at);
+  res.json(jobs);
+});
+
+const applySchema = z.object({
+  name: z.string().min(1, "Name is required").max(200),
+  email: z.string().email("Valid email is required").max(254),
+  phone: z.string().regex(/^\+\d{1,4}[\s\-]?\d{4,15}$/, "Valid phone number with country code required").max(25),
+  showreel_link: z.string().url().optional().or(z.literal("")),
+  notice_period: z.string().max(100).optional(),
+});
+
+router.post("/:id/apply", applyLimiter, upload.single("resume"), async (req, res) => {
+  const jobId = parseInt(String(req.params.id), 10);
+  if (isNaN(jobId)) {
+    res.status(400).json({ error: "Invalid job ID" });
+    return;
+  }
+
+  const [job] = await db.select().from(jobOpeningsTable).where(eq(jobOpeningsTable.id, jobId));
+  if (!job || !job.is_active) {
+    res.status(404).json({ error: "Job opening not found or no longer active" });
+    return;
+  }
+
+  const parsed = applySchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Validation failed", details: parsed.error.flatten() });
+    return;
+  }
+
+  const { name, email, phone, showreel_link, notice_period } = parsed.data;
+
+  let resume_filename: string | undefined;
+  let resume_data: string | undefined;
+  let resume_mimetype: string | undefined;
+
+  if (req.file) {
+    if (!ALLOWED_RESUME_MIMETYPES.has(req.file.mimetype)) {
+      res.status(400).json({ error: "Only PDF, DOC, or DOCX files are allowed" });
+      return;
+    }
+    resume_filename = req.file.originalname.replace(/[^a-zA-Z0-9._\-]/g, "_").slice(0, 200);
+    resume_data = req.file.buffer.toString("base64");
+    resume_mimetype = req.file.mimetype;
+  }
+
+  const [application] = await db.insert(jobApplicationsTable).values({
+    job_id: jobId,
+    name,
+    email,
+    phone,
+    showreel_link: showreel_link || null,
+    resume_filename: resume_filename ?? null,
+    resume_data: resume_data ?? null,
+    resume_mimetype: resume_mimetype ?? null,
+    notice_period: notice_period || null,
+  }).returning();
+
+  sendApplicationAlert({
+    name,
+    email,
+    phone,
+    job_title: job.title,
+    job_department: job.department,
+    showreel_link: showreel_link || null,
+    notice_period: notice_period || null,
+    resume_filename: resume_filename ?? null,
+  }).catch((err) => {
+    console.error("[mailer] Failed to send application alert:", err?.message ?? err);
+  });
+
+  res.status(201).json({ id: application.id, message: "Application submitted successfully" });
+});
+
+export default router;

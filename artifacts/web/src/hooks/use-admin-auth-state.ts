@@ -1,0 +1,127 @@
+import { createContext, useContext, useState, ReactNode, createElement, useEffect, useCallback, useRef } from 'react';
+
+interface AdminAuthContextType {
+  token: string | null;
+  setToken: (token: string | null) => void;
+  isAuthenticated: boolean;
+  logout: () => void;
+}
+
+const AdminAuthContext = createContext<AdminAuthContextType | undefined>(undefined);
+
+const STORAGE_KEY = 'admin_token';
+const INACTIVITY_TIMEOUT_MS = 30 * 60 * 1000;
+const BASE = ((import.meta.env.VITE_API_URL as string | undefined) ?? "").replace(/\/$/, "");
+
+function isTokenExpired(token: string): boolean {
+  try {
+    const payload = token.split('.')[1];
+    const decoded = JSON.parse(atob(payload));
+    return typeof decoded.exp === 'number' && decoded.exp * 1000 < Date.now();
+  } catch {
+    return true;
+  }
+}
+
+function readStoredToken(): string | null {
+  try {
+    const t = localStorage.getItem(STORAGE_KEY);
+    if (!t) return null;
+    if (isTokenExpired(t)) {
+      localStorage.removeItem(STORAGE_KEY);
+      return null;
+    }
+    return t;
+  } catch {
+    return null;
+  }
+}
+
+export function AdminAuthProvider({ children }: { children: ReactNode }) {
+  const [token, setTokenState] = useState<string | null>(readStoredToken);
+  const inactivityTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const setToken = useCallback((t: string | null) => {
+    setTokenState(t);
+    try {
+      if (t) localStorage.setItem(STORAGE_KEY, t);
+      else localStorage.removeItem(STORAGE_KEY);
+    } catch {}
+  }, []);
+
+  const logout = useCallback(() => setToken(null), [setToken]);
+
+  const resetInactivityTimer = useCallback(() => {
+    if (inactivityTimer.current) clearTimeout(inactivityTimer.current);
+    inactivityTimer.current = setTimeout(() => {
+      logout();
+    }, INACTIVITY_TIMEOUT_MS);
+  }, [logout]);
+
+  useEffect(() => {
+    if (!token) {
+      if (inactivityTimer.current) {
+        clearTimeout(inactivityTimer.current);
+        inactivityTimer.current = null;
+      }
+      return;
+    }
+
+    const EVENTS = ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll', 'click'] as const;
+    const handler = () => resetInactivityTimer();
+    EVENTS.forEach(ev => document.addEventListener(ev, handler, { passive: true }));
+    resetInactivityTimer();
+
+    return () => {
+      EVENTS.forEach(ev => document.removeEventListener(ev, handler));
+      if (inactivityTimer.current) clearTimeout(inactivityTimer.current);
+    };
+  }, [token, resetInactivityTimer]);
+
+  useEffect(() => {
+    if (!token) return;
+    if (isTokenExpired(token)) {
+      logout();
+      return;
+    }
+    try {
+      const payload = JSON.parse(atob(token.split('.')[1]));
+      const msUntilExpiry = payload.exp * 1000 - Date.now();
+      if (msUntilExpiry <= 0) { logout(); return; }
+      const timer = setTimeout(logout, msUntilExpiry);
+      return () => clearTimeout(timer);
+    } catch {
+      logout();
+      return;
+    }
+  }, [token, logout]);
+
+  useEffect(() => {
+    if (!token) return;
+    let cancelled = false;
+    fetch(`${BASE}/api/admin/verify`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then(res => {
+        if (!cancelled && !res.ok) logout();
+      })
+      .catch(() => {
+        if (!cancelled) logout();
+      });
+    return () => { cancelled = true; };
+  }, [token, logout]);
+
+  return createElement(
+    AdminAuthContext.Provider,
+    { value: { token, setToken, isAuthenticated: !!token, logout } },
+    children
+  );
+}
+
+export function useAdminAuthState() {
+  const context = useContext(AdminAuthContext);
+  if (context === undefined) {
+    throw new Error('useAdminAuthState must be used within an AdminAuthProvider');
+  }
+  return context;
+}

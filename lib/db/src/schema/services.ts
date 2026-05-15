@@ -1,0 +1,20 @@
+import { pgTable, serial, text, integer, timestamp } from "drizzle-orm/pg-core";
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod/v4";
+
+export const servicesTable = pgTable("services", {
+  id: serial("id").primaryKey(),
+  slug: text("slug").notNull().unique(),
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  features: text("features").array().notNull().default([]),
+  price_from: integer("price_from").notNull().default(0),
+  video_url: text("video_url"),
+  poster_url: text("poster_url"),
+  carousel_tag: text("carousel_tag"),
+  created_at: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const insertServiceSchema = createInsertSchema(servicesTable).omit({ id: true, created_at: true });
+export type InsertService = z.infer<typeof insertServiceSchema>;
+export type Service = typeof servicesTable.$inferSelect;

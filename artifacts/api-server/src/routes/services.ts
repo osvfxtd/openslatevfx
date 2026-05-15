@@ -1,0 +1,11 @@
+import { Router, type IRouter } from "express";
+import { db, servicesTable } from "@workspace/db";
+
+const router: IRouter = Router();
+
+router.get("/", async (_req, res) => {
+  const services = await db.select().from(servicesTable).orderBy(servicesTable.id);
+  res.json(services);
+});
+
+export default router;

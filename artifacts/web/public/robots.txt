@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://openslatevfx.com/sitemap.xml
+
+# Disallow admin area from crawling
+Disallow: /osadmin
+Disallow: /osadmin/
+Disallow: /api/
