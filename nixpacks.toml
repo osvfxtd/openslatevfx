@@ -3,3 +3,6 @@ nixPkgs = ["nodejs_20"]
 
 [phases.install]
 cmds = ["npx --yes pnpm@10 install --no-frozen-lockfile"]
+
+[phases.build]
+cmds = ["npx pnpm@10 --filter @workspace/api-server run build"]
