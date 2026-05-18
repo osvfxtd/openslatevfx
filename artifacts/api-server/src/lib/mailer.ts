@@ -1,8 +1,22 @@
-import { Resend } from "resend";
+import nodemailer from "nodemailer";
 import { db, notificationEmailsTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+const transporter = nodemailer.createTransport({
+  host: process.env.SMTP_HOST ?? "smtp.gmail.com",
+  port: Number(process.env.SMTP_PORT ?? 465),
+  secure: Number(process.env.SMTP_PORT ?? 465) === 465,
+  auth: {
+    user: process.env.SMTP_USER,
+    pass: process.env.SMTP_PASS,
+  },
+  tls: {
+    rejectUnauthorized: false,
+  },
+  connectionTimeout: 10_000,
+  greetingTimeout: 10_000,
+  socketTimeout: 15_000,
+});
 
 export interface ContactEmailData {
   name: string;
@@ -47,8 +61,9 @@ async function getActiveRecipients(): Promise<string[]> {
 }
 
 export async function sendContactAlert(data: ContactEmailData): Promise<void> {
-  if (!process.env.RESEND_API_KEY) {
-    console.warn("[mailer] RESEND_API_KEY not set — skipping email.");
+  const from = process.env.SMTP_USER;
+  if (!from) {
+    console.warn("[mailer] SMTP_USER not set — skipping email.");
     return;
   }
 
@@ -110,24 +125,20 @@ export async function sendContactAlert(data: ContactEmailData): Promise<void> {
 </body>
 </html>`;
 
-  const { error } = await resend.emails.send({
-    from: "Open Slate VFX <onboarding@resend.dev>",
-    to: recipients,
+  await transporter.sendMail({
+    from: `"Open Slate VFX" <${from}>`,
+    to: recipients.join(", "),
     subject: `[New Inquiry] ${data.name} — ${projectType}`,
     html,
     replyTo: data.email,
   });
-
-  if (error) {
-    throw new Error(`Resend error: ${error.message}`);
-  }
-
   console.log(`[mailer] Contact alert sent to [${recipients.join(", ")}] for "${data.name}"`);
 }
 
 export async function sendApplicationAlert(data: ApplicationEmailData): Promise<void> {
-  if (!process.env.RESEND_API_KEY) {
-    console.warn("[mailer] RESEND_API_KEY not set — skipping application email.");
+  const from = process.env.SMTP_USER;
+  if (!from) {
+    console.warn("[mailer] SMTP_USER not set — skipping application email.");
     return;
   }
 
@@ -204,18 +215,13 @@ export async function sendApplicationAlert(data: ApplicationEmailData): Promise<
 </body>
 </html>`;
 
-  const { error } = await resend.emails.send({
-    from: "Open Slate VFX <onboarding@resend.dev>",
-    to: recipients,
+  await transporter.sendMail({
+    from: `"Open Slate VFX" <${from}>`,
+    to: recipients.join(", "),
     subject: `[New Application] ${data.name} — ${data.job_title}`,
     html,
     replyTo: data.email,
   });
-
-  if (error) {
-    throw new Error(`Resend error: ${error.message}`);
-  }
-
   console.log(`[mailer] Application alert sent to [${recipients.join(", ")}] for "${data.name}" → ${data.job_title}`);
 }
 
