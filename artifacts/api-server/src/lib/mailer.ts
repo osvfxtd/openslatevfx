@@ -3,13 +3,19 @@ import { db, notificationEmailsTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 
 const transporter = nodemailer.createTransport({
-  host: "smtp.gmail.com",
-  port: 587,
-  secure: false,
+  host: process.env.SMTP_HOST ?? "smtp.gmail.com",
+  port: Number(process.env.SMTP_PORT ?? 465),
+  secure: Number(process.env.SMTP_PORT ?? 465) === 465,
   auth: {
     user: process.env.SMTP_USER,
     pass: process.env.SMTP_PASS,
   },
+  tls: {
+    rejectUnauthorized: false,
+  },
+  connectionTimeout: 10_000,
+  greetingTimeout: 10_000,
+  socketTimeout: 15_000,
 });
 
 export interface ContactEmailData {
@@ -32,6 +38,12 @@ export interface ApplicationEmailData {
   resume_filename?: string | null;
 }
 
+function getEnvFallbackRecipients(): string[] {
+  const raw = process.env.SMTP_TO ?? "";
+  const emails = raw.split(",").map((e) => e.trim()).filter(Boolean);
+  return emails.length > 0 ? emails : [];
+}
+
 async function getActiveRecipients(): Promise<string[]> {
   try {
     const rows = await db
@@ -39,10 +51,13 @@ async function getActiveRecipients(): Promise<string[]> {
       .from(notificationEmailsTable)
       .where(eq(notificationEmailsTable.is_active, true));
     const emails = rows.map((r) => r.email).filter(Boolean);
-    return emails.length > 0 ? emails : ["osjobs@openslatevfx.com"];
-  } catch {
-    return ["osjobs@openslatevfx.com"];
+    if (emails.length > 0) return emails;
+  } catch (err) {
+    console.warn("[mailer] Could not query notification_emails table:", err);
   }
+  const fallback = getEnvFallbackRecipients();
+  if (fallback.length > 0) return fallback;
+  return ["osjobs@openslatevfx.com"];
 }
 
 export async function sendContactAlert(data: ContactEmailData): Promise<void> {
