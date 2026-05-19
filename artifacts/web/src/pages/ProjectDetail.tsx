@@ -131,6 +131,7 @@ export default function ProjectDetail() {
   const fsRef = useRef<HTMLIFrameElement>(null);
   const mobileVideoRef = useRef<HTMLDivElement>(null);
   const [entered, setEntered] = useState(false);
+  const [iframeLoaded, setIframeLoaded] = useState(false);
 
   /* Stop background music for the entire project page */
   const { registerActiveVideo } = useMute();
@@ -209,7 +210,6 @@ export default function ProjectDetail() {
     return undefined;
   }, [isLoading, project]);
 
-  const [iframeLoaded, setIframeLoaded] = useState(false);
   const videoType = (!isLoading && !error && project?.video_url) ? getVideoType(project.video_url) : null;
   const heroIframeSrc = (() => {
     if (!project?.video_url || !videoType) return null;
