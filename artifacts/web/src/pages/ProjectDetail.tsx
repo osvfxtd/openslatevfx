@@ -2,7 +2,7 @@ import { useRoute, Link, useSearch } from "wouter";
 import { useGetProjectBySlug, useGetProjects } from "@workspace/api-client-react";
 import { Loader2, ArrowLeft, ArrowUpRight, Maximize2 } from "lucide-react";
 import { useRef, useEffect, useState } from "react";
-import { VideoBackground, VideoPlayer, getGumletEmbedUrl, isGumlet } from "@/components/VideoEmbed";
+import { VideoPlayer, getGumletEmbedUrl, getYouTubeEmbedUrl, getVimeoEmbedUrl, getVideoType, getGumletThumbnail, getYoutubeThumbnail, getVimeoThumbnail } from "@/components/VideoEmbed";
 import { openMobileLandscapeVideo } from "@/utils/mobileFullscreen";
 import { useSEO } from "@/hooks/useSEO";
 import { useMute } from "@/context/MuteContext";
@@ -209,10 +209,27 @@ export default function ProjectDetail() {
     return undefined;
   }, [isLoading, project]);
 
-  const gumletVideo = !isLoading && !error && project?.video_url ? isGumlet(project.video_url) : false;
-  const gumletSrc = gumletVideo && project?.video_url
-    ? getGumletEmbedUrl(project.video_url, { autoplay: true, muted: false, loop: false })
-    : null;
+  const [iframeLoaded, setIframeLoaded] = useState(false);
+  const videoType = (!isLoading && !error && project?.video_url) ? getVideoType(project.video_url) : null;
+  const heroIframeSrc = (() => {
+    if (!project?.video_url || !videoType) return null;
+    if (videoType === "gumlet") return getGumletEmbedUrl(project.video_url, { autoplay: true, muted: true, loop: false, controls: false });
+    if (videoType === "youtube") return (getYouTubeEmbedUrl(project.video_url, { autoplay: true, muted: true, controls: true }) ?? "") + "&enablejsapi=1";
+    if (videoType === "vimeo") return getVimeoEmbedUrl(project.video_url, { autoplay: true, muted: true, controls: true });
+    return null;
+  })();
+  const heroIframeAllow = videoType === "youtube"
+    ? "autoplay; fullscreen; accelerometer; encrypted-media"
+    : videoType === "vimeo"
+    ? "autoplay; fullscreen; picture-in-picture"
+    : "accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture; fullscreen; clipboard-write";
+  const heroPosterSrc = (() => {
+    if (!project?.video_url || !videoType) return null;
+    if (videoType === "gumlet") return getGumletThumbnail(project.video_url) || null;
+    if (videoType === "youtube") return getYoutubeThumbnail(project.video_url) || null;
+    if (videoType === "vimeo") return getVimeoThumbnail(project.video_url) || null;
+    return null;
+  })();
 
 
   if (isLoading) {
@@ -237,17 +254,36 @@ export default function ProjectDetail() {
   return (
     <div ref={containerRef} className={entered ? "project-detail-entered" : ""}>
 
-      {/* ── Gumlet hero ── */}
-      {gumletSrc && (
+      {/* ── Iframe hero — unified cover formula for Gumlet, YouTube, and Vimeo ── */}
+      {heroIframeSrc && (
         <>
           {/* DESKTOP: full-viewport cinematic hero */}
           <div className="relative w-full h-screen hero-entrance overflow-hidden hidden md:block">
+            {heroPosterSrc && (
+              <img
+                src={heroPosterSrc}
+                alt=""
+                aria-hidden
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  width: "100%",
+                  height: "100%",
+                  objectFit: "cover",
+                  opacity: iframeLoaded ? 0 : 1,
+                  transition: "opacity 800ms ease",
+                  pointerEvents: "none",
+                  zIndex: 0,
+                }}
+              />
+            )}
             <iframe
               ref={fsRef}
-              src={gumletSrc}
-              referrerPolicy="origin"
-              allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture; fullscreen; clipboard-write"
+              src={heroIframeSrc}
+              referrerPolicy={videoType === "gumlet" ? "origin" : undefined}
+              allow={heroIframeAllow}
               allowFullScreen
+              onLoad={() => setIframeLoaded(true)}
               style={{
                 position: "absolute",
                 top: "50%",
@@ -257,6 +293,7 @@ export default function ProjectDetail() {
                 height: "max(100%, 56.25vw)",
                 border: "none",
                 pointerEvents: "auto",
+                zIndex: 1,
               }}
             />
             <div className="absolute inset-0 bg-gradient-to-t from-background/75 via-background/10 to-transparent pointer-events-none" />
@@ -295,7 +332,6 @@ export default function ProjectDetail() {
 
           {/* MOBILE: card layout — title above, 16:9 video card, fullscreen button */}
           <div className="md:hidden pt-20 pb-6 px-4">
-            {/* Top row: back + client logo */}
             <div className="flex items-center justify-between mb-6">
               <Link href={backHref} className="inline-flex items-center gap-2 px-3 py-2 text-[10px] font-bold tracking-widest uppercase text-white bg-white/6 backdrop-blur-md border border-white/12 rounded-full hover:bg-white/12 transition-all">
                 <ArrowLeft className="w-3.5 h-3.5" /> Back
@@ -306,8 +342,6 @@ export default function ProjectDetail() {
                 </div>
               )}
             </div>
-
-            {/* Category + year */}
             <div className="flex items-center gap-3 mb-3">
               <span className="block w-6 h-px bg-primary/70" />
               <span className="text-primary uppercase" style={{ fontFamily: "'Oswald', sans-serif", fontSize: "11px", fontWeight: 500, letterSpacing: "0.22em" }}>
@@ -317,8 +351,6 @@ export default function ProjectDetail() {
                 {project.year}
               </span>
             </div>
-
-            {/* Title */}
             <h1 className="font-display text-3xl leading-[1.05] tracking-tight break-words mb-2">
               {project.title}
             </h1>
@@ -327,21 +359,37 @@ export default function ProjectDetail() {
                 {project.client_display_text?.trim() || project.client}
               </p>
             )}
-
-            {/* 16:9 Video card */}
             <div
               ref={mobileVideoRef}
               className="relative w-full overflow-hidden"
               style={{ aspectRatio: "16/9", borderRadius: 14, border: "1px solid rgba(255,255,255,0.10)", background: "#000", boxShadow: "0 8px 32px rgba(0,0,0,0.6)" }}
             >
+              {heroPosterSrc && (
+                <img
+                  src={heroPosterSrc}
+                  alt=""
+                  aria-hidden
+                  style={{
+                    position: "absolute",
+                    inset: 0,
+                    width: "100%",
+                    height: "100%",
+                    objectFit: "cover",
+                    opacity: iframeLoaded ? 0 : 1,
+                    transition: "opacity 800ms ease",
+                    pointerEvents: "none",
+                    zIndex: 0,
+                    borderRadius: 14,
+                  }}
+                />
+              )}
               <iframe
-                src={gumletSrc}
-                referrerPolicy="origin"
-                allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture; fullscreen; clipboard-write"
+                src={heroIframeSrc}
+                referrerPolicy={videoType === "gumlet" ? "origin" : undefined}
+                allow={heroIframeAllow}
                 allowFullScreen
-                style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: "none" }}
+                style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: "none", zIndex: 1 }}
               />
-              {/* Fullscreen button — opens a clean player-only landscape fullscreen */}
               <button
                 onClick={() => openMobileLandscapeVideo(project.video_url!)}
                 className="absolute bottom-3 right-3 z-20 flex items-center gap-1.5 rounded-full"
@@ -366,12 +414,14 @@ export default function ProjectDetail() {
         </>
       )}
 
-      {/* ── Non-Gumlet hero ── */}
-      {!gumletVideo && (
+      {/* ── MP4 / no-video hero ── */}
+      {!heroIframeSrc && (
         <>
-          {/* DESKTOP: full-viewport cinematic hero */}
+          {/* DESKTOP */}
           <div className="relative w-full h-screen hero-entrance overflow-hidden hidden md:block">
-            <VideoPlayer src={project.video_url} className="absolute inset-0 w-full h-full object-cover" />
+            {videoType === "mp4" && project.video_url && (
+              <VideoPlayer src={project.video_url} className="absolute inset-0 w-full h-full object-cover" />
+            )}
             <div className="absolute inset-0 bg-gradient-to-t from-background/75 via-background/10 to-transparent pointer-events-none" />
             <div className="absolute top-20 left-4 sm:left-8 z-30 hero-entrance">
               <Link href={backHref} className="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold tracking-widest uppercase text-white bg-black/50 backdrop-blur-md border border-white/10 hover:bg-black/70 hover:text-primary transition-all focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none">
@@ -406,9 +456,8 @@ export default function ProjectDetail() {
             </div>
           </div>
 
-          {/* MOBILE: card layout */}
+          {/* MOBILE */}
           <div className="md:hidden pt-20 pb-6 px-4">
-            {/* Top row: back + client logo */}
             <div className="flex items-center justify-between mb-6">
               <Link href={backHref} className="inline-flex items-center gap-2 px-3 py-2 text-[10px] font-bold tracking-widest uppercase text-white bg-white/6 backdrop-blur-md border border-white/12 rounded-full hover:bg-white/12 transition-all">
                 <ArrowLeft className="w-3.5 h-3.5" /> Back
@@ -419,8 +468,6 @@ export default function ProjectDetail() {
                 </div>
               )}
             </div>
-
-            {/* Category + year */}
             <div className="flex items-center gap-3 mb-3">
               <span className="block w-6 h-px bg-primary/70" />
               <span className="text-primary uppercase" style={{ fontFamily: "'Oswald', sans-serif", fontSize: "11px", fontWeight: 500, letterSpacing: "0.22em" }}>
@@ -430,8 +477,6 @@ export default function ProjectDetail() {
                 {project.year}
               </span>
             </div>
-
-            {/* Title */}
             <h1 className="font-display text-3xl leading-[1.05] tracking-tight break-words mb-2">
               {project.title}
             </h1>
@@ -440,9 +485,7 @@ export default function ProjectDetail() {
                 {project.client_display_text?.trim() || project.client}
               </p>
             )}
-
-            {/* 16:9 Video card with native fullscreen button */}
-            {project.video_url && (
+            {videoType === "mp4" && project.video_url && (
               <div
                 ref={mobileVideoRef}
                 className="relative w-full overflow-hidden"
