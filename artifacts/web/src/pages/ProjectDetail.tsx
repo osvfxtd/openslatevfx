@@ -131,7 +131,43 @@ export default function ProjectDetail() {
   const fsRef = useRef<HTMLIFrameElement>(null);
   const mobileVideoRef = useRef<HTMLDivElement>(null);
   const [entered, setEntered] = useState(false);
-  const [iframeLoaded, setIframeLoaded] = useState(false);
+
+  /* Separate loaded states per viewport so the mobile iframe's onLoad cannot
+     prematurely fade the desktop poster (and vice-versa). */
+  const [desktopIframeLoaded, setDesktopIframeLoaded] = useState(false);
+  const [mobileIframeLoaded, setMobileIframeLoaded] = useState(false);
+
+  /* Delayed "video visible" flags — mirrors VideoEmbed.tsx's pattern.
+     A 1400 ms delay on first load covers the white flash while the
+     Gumlet/YouTube player JS initialises and overrides its white background.
+     Without this delay, the poster fades out the instant onLoad fires but
+     the player document is still white, producing a visible flash. */
+  const [desktopVideoVisible, setDesktopVideoVisible] = useState(false);
+  const [mobileVideoVisible, setMobileVideoVisible] = useState(false);
+  useEffect(() => {
+    if (!desktopIframeLoaded) return;
+    const t = setTimeout(() => setDesktopVideoVisible(true), 1400);
+    return () => clearTimeout(t);
+  }, [desktopIframeLoaded]);
+  useEffect(() => {
+    if (!mobileIframeLoaded) return;
+    const t = setTimeout(() => setMobileVideoVisible(true), 1000);
+    return () => clearTimeout(t);
+  }, [mobileIframeLoaded]);
+
+  /* JS media query — renders only the iframe appropriate for the current
+     viewport. Prevents two iframes loading the same video simultaneously,
+     which was the root cause of the mid-video glitch. */
+  const [isDesktop, setIsDesktop] = useState(() =>
+    typeof window !== "undefined" ? window.innerWidth >= 768 : true
+  );
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 768px)");
+    setIsDesktop(mq.matches);
+    const handler = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
+    mq.addEventListener("change", handler);
+    return () => mq.removeEventListener("change", handler);
+  }, []);
 
   /* Stop background music for the entire project page */
   const { registerActiveVideo } = useMute();
@@ -213,7 +249,7 @@ export default function ProjectDetail() {
   const videoType = (!isLoading && !error && project?.video_url) ? getVideoType(project.video_url) : null;
   const heroIframeSrc = (() => {
     if (!project?.video_url || !videoType) return null;
-    if (videoType === "gumlet") return getGumletEmbedUrl(project.video_url, { autoplay: true, muted: true, loop: false, controls: false });
+    if (videoType === "gumlet") return getGumletEmbedUrl(project.video_url, { autoplay: true, muted: true, loop: false, controls: false, background: true });
     if (videoType === "youtube") return (getYouTubeEmbedUrl(project.video_url, { autoplay: true, muted: true, controls: true }) ?? "") + "&enablejsapi=1";
     if (videoType === "vimeo") return getVimeoEmbedUrl(project.video_url, { autoplay: true, muted: true, controls: true });
     return null;
@@ -230,7 +266,6 @@ export default function ProjectDetail() {
     if (videoType === "vimeo") return getVimeoThumbnail(project.video_url) || null;
     return null;
   })();
-
 
   if (isLoading) {
     return (
@@ -259,44 +294,64 @@ export default function ProjectDetail() {
         <>
           {/* DESKTOP: full-viewport cinematic hero */}
           <div className="relative w-full h-screen hero-entrance overflow-hidden hidden md:block">
+            {/* iframe sits at the bottom of the stack — its internal document
+                starts white while the player JS boots, so we cover it with
+                a black base layer and the poster until the video is ready. */}
+            {isDesktop && (
+              <iframe
+                ref={fsRef}
+                src={heroIframeSrc}
+                referrerPolicy={videoType === "gumlet" ? "origin" : undefined}
+                allow={heroIframeAllow}
+                allowFullScreen
+                onLoad={() => setDesktopIframeLoaded(true)}
+                style={{
+                  position: "absolute",
+                  top: "50%",
+                  left: "50%",
+                  transform: "translate(-50%, -50%)",
+                  width: "max(100%, 177.78vh)",
+                  height: "max(100%, 56.25vw)",
+                  border: "none",
+                  pointerEvents: "auto",
+                  zIndex: 0,
+                }}
+              />
+            )}
+            {/* Black base layer — hides the iframe's white init flash.
+                Fades out once the player is ready. */}
+            <div
+              style={{
+                position: "absolute",
+                inset: 0,
+                background: "#000",
+                opacity: desktopVideoVisible ? 0 : 1,
+                transition: "opacity 900ms ease",
+                pointerEvents: "none",
+                zIndex: 2,
+              }}
+            />
+            {/* Poster — above black layer, fades out with it once video is playing */}
             {heroPosterSrc && (
               <img
                 src={heroPosterSrc}
                 alt=""
                 aria-hidden
+                onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
                 style={{
                   position: "absolute",
                   inset: 0,
                   width: "100%",
                   height: "100%",
                   objectFit: "cover",
-                  opacity: iframeLoaded ? 0 : 1,
-                  transition: "opacity 800ms ease",
+                  opacity: desktopVideoVisible ? 0 : 1,
+                  transition: "opacity 900ms ease",
                   pointerEvents: "none",
-                  zIndex: 0,
+                  zIndex: 3,
                 }}
               />
             )}
-            <iframe
-              ref={fsRef}
-              src={heroIframeSrc}
-              referrerPolicy={videoType === "gumlet" ? "origin" : undefined}
-              allow={heroIframeAllow}
-              allowFullScreen
-              onLoad={() => setIframeLoaded(true)}
-              style={{
-                position: "absolute",
-                top: "50%",
-                left: "50%",
-                transform: "translate(-50%, -50%)",
-                width: "max(100%, 177.78vh)",
-                height: "max(100%, 56.25vw)",
-                border: "none",
-                pointerEvents: "auto",
-                zIndex: 1,
-              }}
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-background/75 via-background/10 to-transparent pointer-events-none" />
+            <div className="absolute inset-0 bg-gradient-to-t from-background/75 via-background/10 to-transparent pointer-events-none" style={{ zIndex: 4 }} />
             <div className="absolute top-20 left-4 sm:left-8 z-30 hero-entrance">
               <Link href={backHref} className="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold tracking-widest uppercase text-white bg-black/50 backdrop-blur-md border border-white/10 hover:bg-black/70 hover:text-primary transition-all focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none">
                 <ArrowLeft className="w-4 h-4" /> Back to Work
@@ -364,32 +419,51 @@ export default function ProjectDetail() {
               className="relative w-full overflow-hidden"
               style={{ aspectRatio: "16/9", borderRadius: 14, border: "1px solid rgba(255,255,255,0.10)", background: "#000", boxShadow: "0 8px 32px rgba(0,0,0,0.6)" }}
             >
+              {/* iframe at bottom of stack */}
+              {!isDesktop && (
+                <iframe
+                  src={heroIframeSrc}
+                  referrerPolicy={videoType === "gumlet" ? "origin" : undefined}
+                  allow={heroIframeAllow}
+                  allowFullScreen
+                  onLoad={() => setMobileIframeLoaded(true)}
+                  style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: "none", zIndex: 0, borderRadius: 14 }}
+                />
+              )}
+              {/* Black base layer — covers iframe's white init flash */}
+              <div
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  background: "#000",
+                  opacity: mobileVideoVisible ? 0 : 1,
+                  transition: "opacity 900ms ease",
+                  pointerEvents: "none",
+                  zIndex: 2,
+                  borderRadius: 14,
+                }}
+              />
+              {/* Poster — above black layer, fades out with it once video is playing */}
               {heroPosterSrc && (
                 <img
                   src={heroPosterSrc}
                   alt=""
                   aria-hidden
+                  onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
                   style={{
                     position: "absolute",
                     inset: 0,
                     width: "100%",
                     height: "100%",
                     objectFit: "cover",
-                    opacity: iframeLoaded ? 0 : 1,
-                    transition: "opacity 800ms ease",
+                    opacity: mobileVideoVisible ? 0 : 1,
+                    transition: "opacity 900ms ease",
                     pointerEvents: "none",
-                    zIndex: 0,
+                    zIndex: 3,
                     borderRadius: 14,
                   }}
                 />
               )}
-              <iframe
-                src={heroIframeSrc}
-                referrerPolicy={videoType === "gumlet" ? "origin" : undefined}
-                allow={heroIframeAllow}
-                allowFullScreen
-                style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: "none", zIndex: 1 }}
-              />
               <button
                 onClick={() => openMobileLandscapeVideo(project.video_url!)}
                 className="absolute bottom-3 right-3 z-20 flex items-center gap-1.5 rounded-full"
