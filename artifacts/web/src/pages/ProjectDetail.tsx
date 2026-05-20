@@ -2,7 +2,7 @@ import { useRoute, Link, useSearch } from "wouter";
 import { useGetProjectBySlug, useGetProjects } from "@workspace/api-client-react";
 import { Loader2, ArrowLeft, ArrowUpRight, Maximize2 } from "lucide-react";
 import { useRef, useEffect, useState } from "react";
-import { VideoPlayer, getGumletEmbedUrl, getYouTubeEmbedUrl, getVimeoEmbedUrl, getVideoType, getGumletThumbnail, getYoutubeThumbnail, getVimeoThumbnail } from "@/components/VideoEmbed";
+import { VideoPlayer, VideoBackground, getGumletEmbedUrl, getYouTubeEmbedUrl, getVimeoEmbedUrl, getVideoType, getGumletThumbnail, getYoutubeThumbnail, getVimeoThumbnail } from "@/components/VideoEmbed";
 import { openMobileLandscapeVideo } from "@/utils/mobileFullscreen";
 import { useSEO } from "@/hooks/useSEO";
 import { useMute } from "@/context/MuteContext";
