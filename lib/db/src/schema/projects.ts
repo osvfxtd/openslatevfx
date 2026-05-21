@@ -10,12 +10,6 @@ export const categoryEnum = pgEnum("category", [
   "web_series",
 ]);
 
-export const studioStatusEnum = pgEnum("studio_status", [
-  "Sole VFX Vendor",
-  "2nd VFX Vendor",
-  "Primary VFX Vendor",
-]);
-
 export const clientDisplayModeEnum = pgEnum("client_display_mode", [
   "logo",
   "text",
@@ -34,11 +28,12 @@ export const projectsTable = pgTable("projects", {
   highlights: text("highlights").notNull(),
   vfx_supervisor: text("vfx_supervisor").notNull(),
   vfx_producer: text("vfx_producer"),
-  studio_status: studioStatusEnum("studio_status").notNull().default("Sole VFX Vendor"),
-  studio_supervision: text("studio_supervision").notNull().default("Yes"),
-  awards: text("awards").array().notNull().default([]),
   video_url: text("video_url").notNull(),
   poster_url: text("poster_url"),
+  /* CSS aspect-ratio value for the project's video (e.g. "16/9", "3424/1101").
+     Null means 16/9. Used by the mobile card to match the actual video ratio
+     so the Gumlet player controls always appear at the true bottom. */
+  video_aspect_ratio: text("video_aspect_ratio"),
   is_featured: boolean("is_featured").notNull().default(false),
   created_at: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => ({
