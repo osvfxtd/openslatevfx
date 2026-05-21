@@ -38,8 +38,9 @@ function Router() {
   return (
     <PageTransitionProvider>
       <Layout>
-        <Suspense fallback={<PageLoader />}>
-          <Switch>
+        <ErrorBoundary>
+          <Suspense fallback={<PageLoader />}>
+            <Switch>
             <Route path="/" component={Home} />
             <Route path="/work" component={Work} />
             <Route path="/work/:slug" component={ProjectDetail} />
@@ -50,8 +51,9 @@ function Router() {
             <Route path="/terms-of-use" component={TermsOfUse} />
             <Route path="/privacy-policy" component={PrivacyPolicy} />
             <Route component={NotFound} />
-          </Switch>
-        </Suspense>
+            </Switch>
+          </Suspense>
+        </ErrorBoundary>
       </Layout>
     </PageTransitionProvider>
   );
