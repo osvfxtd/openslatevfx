@@ -258,10 +258,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
                     : "text-white/50 hover:text-white hover:bg-white/5"
                 )}
                 style={{
-                  transitionDelay: mobileOpen ? `${i * 50 + 80}ms` : "0ms",
                   transform: mobileOpen ? "translateX(0)" : "translateX(20px)",
                   opacity: mobileOpen ? 1 : 0,
-                  transition: `color 200ms, background 200ms, transform 350ms cubic-bezier(0.32,0.72,0,1) ${i * 50 + 80}ms, opacity 350ms ease ${i * 50 + 80}ms`,
+                  transition: mobileOpen
+                    ? `color 200ms, background 200ms, transform 350ms cubic-bezier(0.32,0.72,0,1) ${i * 50 + 80}ms, opacity 350ms ease ${i * 50 + 80}ms`
+                    : "color 200ms, background 200ms, transform 350ms cubic-bezier(0.32,0.72,0,1), opacity 350ms ease",
                 }}
               >
                 {active && <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />}
