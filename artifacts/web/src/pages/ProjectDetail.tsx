@@ -209,7 +209,7 @@ export default function ProjectDetail() {
           description:
             project.description?.slice(0, 200) ??
             `${project.title} — VFX by Open Slate`,
-          thumbnailUrl: `https://openslatevfx.com/images/mission-room.png`,
+          thumbnailUrl: project.poster_url ?? `https://openslatevfx.com/images/mission-room.png`,
           uploadDate: project.created_at ?? new Date().toISOString(),
           publisher: {
             "@type": "Organization",
