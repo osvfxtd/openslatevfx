@@ -1,7 +1,7 @@
 import { useRoute, Link, useSearch } from "wouter";
 import { useGetProjectBySlug, useGetProjects } from "@workspace/api-client-react";
 import { Loader2, ArrowLeft, ArrowUpRight, Maximize2 } from "lucide-react";
-import { useRef, useEffect, useState } from "react";
+import React, { useRef, useEffect, useState } from "react";
 import { VideoPlayer, VideoBackground, getGumletEmbedUrl, getYouTubeEmbedUrl, getVimeoEmbedUrl, getVideoType, getGumletThumbnail, getYoutubeThumbnail, getVimeoThumbnail } from "@/components/VideoEmbed";
 import { openMobileLandscapeVideo } from "@/utils/mobileFullscreen";
 import { useSEO } from "@/hooks/useSEO";
@@ -29,8 +29,10 @@ function LazyVideoBackground({ src, className }: { src: string | null | undefine
 
 function HighlightsDataLines({ text }: { text: string }) {
   const containerRef = useRef<HTMLDivElement>(null);
+  /* Support both newline-separated (new format) and semicolon-separated
+     (legacy format) highlights so existing DB records render correctly. */
   const lines = (text || "")
-    .split(/\n+/)
+    .split(/\n+|;/)
     .map((s) => s.trim())
     .filter(Boolean);
 
@@ -114,6 +116,13 @@ const CATEGORY_LABEL: Record<string, string> = {
   advertising: "Advertising & Brand",
   unreal: "Unreal Previz & Post Viz",
   ai: "Generative AI",
+};
+
+/* Forces a new compositing layer on iOS Safari so overflow:hidden + border-radius
+   correctly clips the iframe content inside rounded containers. */
+const IOS_OVERFLOW_FIX: React.CSSProperties = {
+  WebkitTransform: "translateZ(0)",
+  transform: "translateZ(0)",
 };
 
 
@@ -259,6 +268,15 @@ export default function ProjectDetail() {
     : videoType === "vimeo"
     ? "autoplay; fullscreen; picture-in-picture"
     : "accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture; fullscreen; clipboard-write";
+
+  /* Mobile iframe src — Gumlet uses a standard (non-background) embed with
+     controls enabled so mobile users can pause/seek the video. YouTube and
+     Vimeo already include controls in heroIframeSrc so we reuse it. */
+  const mobileIframeSrc = (() => {
+    if (!project?.video_url || !videoType) return null;
+    if (videoType === "gumlet") return getGumletEmbedUrl(project.video_url, { autoplay: false, muted: false, controls: true });
+    return heroIframeSrc;
+  })();
   const heroPosterSrc = (() => {
     if (!project?.video_url || !videoType) return null;
     if (videoType === "gumlet") return getGumletThumbnail(project.video_url) || null;
@@ -315,6 +333,8 @@ export default function ProjectDetail() {
                   border: "none",
                   pointerEvents: "auto",
                   zIndex: 0,
+                  background: "#000",
+                  colorScheme: "dark",
                 }}
               />
             )}
@@ -417,12 +437,12 @@ export default function ProjectDetail() {
             <div
               ref={mobileVideoRef}
               className="relative w-full overflow-hidden"
-              style={{ aspectRatio: "16/9", borderRadius: 14, border: "1px solid rgba(255,255,255,0.10)", background: "#000", boxShadow: "0 8px 32px rgba(0,0,0,0.6)" }}
+              style={{ aspectRatio: "16/9", borderRadius: 14, border: "1px solid rgba(255,255,255,0.10)", background: "#000", boxShadow: "0 8px 32px rgba(0,0,0,0.6)", ...IOS_OVERFLOW_FIX }}
             >
               {/* iframe at bottom of stack */}
               {!isDesktop && (
                 <iframe
-                  src={heroIframeSrc}
+                  src={mobileIframeSrc ?? undefined}
                   referrerPolicy={videoType === "gumlet" ? "origin" : undefined}
                   allow={heroIframeAllow}
                   allowFullScreen
@@ -723,7 +743,7 @@ export default function ProjectDetail() {
                               color: "rgba(255,255,255,0.50)",
                             }}
                           >
-                            {p.client}
+                            {p.client_display_text?.trim() || p.client}
                           </span>
                         </>
                       )}
