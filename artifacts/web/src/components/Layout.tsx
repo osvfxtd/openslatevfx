@@ -6,6 +6,7 @@ import { Menu, X, ArrowUp, Facebook, Instagram, Linkedin, Youtube, Mail, MapPin 
 import { SoundToggle } from "./SoundToggle";
 import { MusicToggle } from "./MusicToggle";
 import { BackgroundMusic } from "./BackgroundMusic";
+import { CONTACT_EMAIL } from "@/lib/constants";
 import { usePageTransition } from "./PageTransition";
 import { useSiteSettings } from "@/hooks/useSiteData";
 
@@ -492,13 +493,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <li>
                 <p className="text-[12px] tracking-[0.3em] uppercase text-white/35 mb-1.5">Correspondence</p>
                 <a
-                  href="mailto:team@openslatevfx.com"
+                  href={`mailto:${CONTACT_EMAIL}`}
                   className="group inline-flex items-center gap-2.5 text-white/80 hover:text-primary transition-colors duration-300"
                 >
                   <span className="flex items-center justify-center w-8 h-8 rounded-full border border-white/10 bg-white/[0.02] group-hover:border-primary/40 group-hover:bg-primary/5 transition-all duration-500">
                     <Mail size={16} className="text-white/60 group-hover:text-primary transition-colors" />
                   </span>
-                  <span className="break-all" style={{ fontFamily: "'Poppins', sans-serif", fontWeight: 400 }}>team@openslatevfx.com</span>
+                  <span className="break-all" style={{ fontFamily: "'Poppins', sans-serif", fontWeight: 400 }}>{CONTACT_EMAIL}</span>
                 </a>
               </li>
               <li>
