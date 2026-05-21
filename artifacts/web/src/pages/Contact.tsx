@@ -13,13 +13,14 @@ import { Loader2, CheckCircle2 } from "lucide-react";
 import { TextReveal } from "@/components/TextReveal";
 import { useSEO } from "@/hooks/useSEO";
 import { useParallax } from "@/hooks/useParallax";
+import { CONTACT_EMAIL } from "@/lib/constants";
 
 const BASE = ((import.meta.env.VITE_API_URL as string | undefined) ?? "").replace(/\/$/, "");
 
 const contactSchema = z.object({
   name: z.string().min(2, "Name is required"),
   email: z.string().email("Invalid email address"),
-  mobile: z.string().regex(/^\+\d{1,4}[\s\-]?\d{4,15}$/, "Valid phone number required"),
+  mobile: z.string().min(7, "Valid phone number required"),
   company: z.string().optional(),
   project_type: z.nativeEnum(ContactInputProjectType).optional(),
   message: z.string().min(10, "Message must be at least 10 characters"),
@@ -119,7 +120,7 @@ export default function Contact() {
             </div>
             <div>
               <p className="text-white font-bold tracking-widest uppercase mb-1">General Inquiries</p>
-              <a href="mailto:team@openslatevfx.com" className="text-primary hover:underline transition-all">team@openslatevfx.com</a>
+              <a href={`mailto:${CONTACT_EMAIL}`} className="text-primary hover:underline transition-all">{CONTACT_EMAIL}</a>
             </div>
           </div>
         </div>
