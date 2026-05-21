@@ -2482,8 +2482,6 @@ type ServiceRecord = {
   slug: string;
   title: string;
   description: string;
-  features: string[];
-  price_from: number;
   video_url: string | null;
   poster_url: string | null;
   carousel_tag: string | null;
@@ -2690,9 +2688,6 @@ type FullProjectRecord = ProjectRecord & {
   highlights: string;
   vfx_supervisor: string;
   vfx_producer?: string | null;
-  studio_status: "Sole VFX Vendor" | "2nd VFX Vendor" | "Primary VFX Vendor";
-  studio_supervision: string;
-  awards: string[];
   video_url: string;
   created_at: string;
 };
@@ -2709,15 +2704,12 @@ const projectFormSchema = z.object({
   title: z.string().min(1, "Title is required"),
   slug: z.string().min(1, "Slug is required").regex(/^[a-z0-9_-]+$/, "Lowercase letters, numbers, hyphens only"),
   category: z.string().min(1, "Category is required"),
-  client: z.string().min(1, "Client / Production House name is required"),
+  client: z.string(),
   year: z.coerce.number().int().min(1900).max(2100),
   video_url: z.string().min(1, "Video URL is required"),
   vfx_supervisor: z.string().default(""),
   vfx_producer: z.string().optional(),
-  studio_status: z.enum(["Sole VFX Vendor", "2nd VFX Vendor", "Primary VFX Vendor"]).default("Sole VFX Vendor"),
-  studio_supervision: z.enum(["Yes", "NA"]).default("Yes"),
   highlights: z.string().min(1, "Highlights is required"),
-  awards: z.string().default(""),
   client_display_mode: z.enum(["logo", "text"]).default("text"),
   client_display_text: z.string().default(""),
 });
@@ -2769,18 +2761,12 @@ function ProjectFormModal({
           video_url: project.video_url,
           vfx_supervisor: project.vfx_supervisor,
           vfx_producer: project.vfx_producer ?? "",
-          studio_status: project.studio_status,
-          studio_supervision: project.studio_supervision as "Yes" | "NA",
           highlights: project.highlights.replace(/;+/g, "\n"),
-          awards: project.awards.join("\n"),
           client_display_mode: project.client_display_mode ?? (project.client_logo ? "logo" : "text"),
           client_display_text: project.client_display_text ?? "",
         }
       : {
           year: new Date().getFullYear(),
-          studio_status: "Sole VFX Vendor",
-          studio_supervision: "Yes",
-          awards: "",
           client_display_mode: "text",
           client_display_text: "",
         },
@@ -2794,6 +2780,13 @@ function ProjectFormModal({
     reader.onload = (e) => setClientLogo(e.target?.result as string);
     reader.readAsDataURL(file);
   };
+
+  const clientDisplayText = watch("client_display_text");
+  useEffect(() => {
+    if (clientDisplayText?.trim()) {
+      setValue("client", "", { shouldValidate: false });
+    }
+  }, [clientDisplayText]);
 
   const titleValue = watch("title");
   const [slugEdited, setSlugEdited] = useState(isEdit);
@@ -2837,7 +2830,7 @@ function ProjectFormModal({
       year: Number(data.year),
       client_logo: data.client_display_mode === "logo" ? (clientLogo ?? null) : null,
       client_display_text: data.client_display_mode === "text" ? (data.client_display_text?.trim() || null) : null,
-      awards: data.awards.split("\n").map((a) => a.trim()).filter(Boolean),
+      client: data.client_display_text?.trim() ? "" : data.client,
     };
     const url = isEdit
       ? `${BASE}/api/admin/projects/${project!.id}`
@@ -2970,7 +2963,7 @@ function ProjectFormModal({
                   placeholder="e.g. In-House Production / Disney+ Hotstar"
                   className={inputCls()}
                 />
-                <p className="text-[11px] text-white/40">If left blank, the client name above will be used as a fallback.</p>
+                <p className="text-[11px] text-white/40">When set, the Client Name field above will be cleared automatically.</p>
               </div>
             )}
           </div>
@@ -3037,9 +3030,17 @@ function ProjectFormModal({
           {/* Client Name + VFX Supervisor */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <label className="text-xs font-bold uppercase tracking-widest text-white/50">Client / Production House *</label>
-              <input {...register("client")} placeholder="e.g. Red Chillies / T-Series" className={inputCls(errors.client)} />
-              {errors.client && <p className="text-xs text-destructive">{errors.client.message}</p>}
+              <label className="text-xs font-bold uppercase tracking-widest text-white/50">
+                Client / Production House
+                {clientDisplayText?.trim() && <span className="ml-2 normal-case font-normal text-white/30 text-[10px]">(cleared — Display Text is set)</span>}
+              </label>
+              <input
+                {...register("client")}
+                placeholder="e.g. Red Chillies / T-Series"
+                disabled={!!clientDisplayText?.trim()}
+                className={inputCls(errors.client) + (clientDisplayText?.trim() ? " opacity-30 cursor-not-allowed" : "")}
+              />
+              <p className="text-[11px] text-white/40">Leave blank when using Display Text — they are mutually exclusive.</p>
             </div>
             <div className="space-y-1.5">
               <label className="text-xs font-bold uppercase tracking-widest text-white/50">VFX Supervisor</label>
@@ -3060,25 +3061,6 @@ function ProjectFormModal({
             {errors.video_url && <p className="text-xs text-destructive">{errors.video_url.message}</p>}
           </div>
 
-          {/* Studio Status + Studio Supervision */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold uppercase tracking-widest text-white/50">Studio Status *</label>
-              <select {...register("studio_status")} className={inputCls(errors.studio_status) + " cursor-pointer"} style={{ colorScheme: "dark" }}>
-                {["Sole VFX Vendor", "2nd VFX Vendor", "Primary VFX Vendor"].map((v) => (
-                  <option key={v} value={v} style={{ background: "#141416", color: "#fff" }}>{v}</option>
-                ))}
-              </select>
-            </div>
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold uppercase tracking-widest text-white/50">Studio Supervision *</label>
-              <select {...register("studio_supervision")} className={inputCls() + " cursor-pointer"} style={{ colorScheme: "dark" }}>
-                <option value="Yes" style={{ background: "#141416", color: "#fff" }}>Yes</option>
-                <option value="NA" style={{ background: "#141416", color: "#fff" }}>NA</option>
-              </select>
-            </div>
-          </div>
-
           {/* Highlights */}
           <div className="space-y-1.5">
             <label className="text-xs font-bold uppercase tracking-widest text-white/50">Highlights * <span className="normal-case font-normal">(one point per line)</span></label>
@@ -3092,16 +3074,6 @@ function ProjectFormModal({
             <p className="text-[11px] text-white/40">Each line becomes a separate bullet point on the project page. Legacy semicolon-separated entries also display correctly.</p>
           </div>
 
-          {/* Awards */}
-          <div className="space-y-1.5">
-            <label className="text-xs font-bold uppercase tracking-widest text-white/50">Awards <span className="normal-case font-normal">(one per line)</span></label>
-            <textarea
-              {...register("awards")}
-              rows={3}
-              placeholder="Award name…"
-              className={inputCls() + " resize-none"}
-            />
-          </div>
         </form>
 
         {/* Footer */}
