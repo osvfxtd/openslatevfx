@@ -33,6 +33,7 @@ router.get("/", async (req, res) => {
   ]);
 
   const total = totalResult[0]?.count ?? 0;
+  res.setHeader("Cache-Control", "public, max-age=30, stale-while-revalidate=120");
   res.json({
     data,
     total,
@@ -49,6 +50,7 @@ router.get("/:slug", async (req, res) => {
     res.status(404).json({ error: "Project not found" });
     return;
   }
+  res.setHeader("Cache-Control", "public, max-age=30, stale-while-revalidate=120");
   res.json(projects[0]);
 });
 
