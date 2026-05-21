@@ -18,8 +18,6 @@ export interface ServiceItem {
   slug: string;
   title: string;
   description: string;
-  features: string[];
-  price_from: number;
   video_url: string | null;
   poster_url: string | null;
   carousel_tag: string | null;
