@@ -105,7 +105,8 @@ export function getVimeoThumbnail(url: string): string {
   return id ? `https://vumbnail.com/${id}.jpg` : "";
 }
 
-const GUMLET_COLLECTION_ID = "69f8302f1dfaccdc95896a1e";
+const GUMLET_COLLECTION_ID =
+  (import.meta.env.VITE_GUMLET_COLLECTION_ID as string | undefined) ?? "69f8302f1dfaccdc95896a1e";
 
 export function getGumletThumbnail(url: string): string {
   const id = getGumletId(url);
@@ -333,7 +334,7 @@ export const VideoBackground = forwardRef<
     if (t === "youtube") {
       iframe.contentWindow.postMessage(
         JSON.stringify({ event: "command", func: inView ? "playVideo" : "pauseVideo", args: "" }),
-        "*",
+        "https://www.youtube.com",
       );
     } else if (t === "vimeo") {
       iframe.contentWindow.postMessage(
@@ -446,6 +447,7 @@ export const VideoBackground = forwardRef<
             src={posterSrc}
             alt=""
             aria-hidden
+            onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
             className="absolute inset-0 w-full h-full object-cover"
             style={{
               opacity: (inView && videoVisible) ? 0 : 1,
