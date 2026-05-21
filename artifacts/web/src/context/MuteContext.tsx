@@ -1,7 +1,6 @@
 import { createContext, useContext, useState, useCallback, useRef, useEffect } from "react";
 
 const MUSIC_MUTED_KEY = "openslate:musicMuted";
-const VIDEO_MUTED_KEY = "openslate:muted";
 
 function readStored(key: string, fallback: boolean): boolean {
   if (typeof window === "undefined") return fallback;
@@ -14,8 +13,6 @@ function readStored(key: string, fallback: boolean): boolean {
 }
 
 interface MuteContextType {
-  muted: boolean;
-  toggleMute: () => void;
   musicMuted: boolean;
   toggleMusic: () => void;
   activeVideoCount: number;
@@ -23,8 +20,6 @@ interface MuteContextType {
 }
 
 const MuteContext = createContext<MuteContextType>({
-  muted: true,
-  toggleMute: () => {},
   musicMuted: true,
   toggleMusic: () => {},
   activeVideoCount: 0,
@@ -32,22 +27,14 @@ const MuteContext = createContext<MuteContextType>({
 });
 
 export function MuteProvider({ children }: { children: React.ReactNode }) {
-  /* Default both to true (silent) — browser autoplay policy requires this.
-     Stored user preference overrides on return visits. */
-  const [muted, setMuted] = useState(() => readStored(VIDEO_MUTED_KEY, true));
   const [musicMuted, setMusicMuted] = useState(() => readStored(MUSIC_MUTED_KEY, true));
   const [activeVideoCount, setActiveVideoCount] = useState(0);
   const countRef = useRef(0);
 
-  // Persist preferences across pages and sessions so the user's choice sticks.
-  useEffect(() => {
-    try { window.localStorage.setItem(VIDEO_MUTED_KEY, String(muted)); } catch {}
-  }, [muted]);
   useEffect(() => {
     try { window.localStorage.setItem(MUSIC_MUTED_KEY, String(musicMuted)); } catch {}
   }, [musicMuted]);
 
-  const toggleMute = useCallback(() => setMuted((m) => !m), []);
   const toggleMusic = useCallback(() => setMusicMuted((m) => !m), []);
 
   const registerActiveVideo = useCallback(() => {
@@ -64,7 +51,7 @@ export function MuteProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <MuteContext.Provider
-      value={{ muted, toggleMute, musicMuted, toggleMusic, activeVideoCount, registerActiveVideo }}
+      value={{ musicMuted, toggleMusic, activeVideoCount, registerActiveVideo }}
     >
       {children}
     </MuteContext.Provider>
