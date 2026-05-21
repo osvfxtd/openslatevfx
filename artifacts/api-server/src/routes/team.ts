@@ -9,6 +9,7 @@ router.get("/", async (_req, res) => {
     .select()
     .from(teamMembersTable)
     .orderBy(asc(teamMembersTable.display_order));
+  res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
   res.json(members);
 });
 
