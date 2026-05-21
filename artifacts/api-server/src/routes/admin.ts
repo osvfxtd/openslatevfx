@@ -543,6 +543,8 @@ const projectWriteSchema = z.object({
   studio_supervision: z.enum(["Yes", "NA"]).default("Yes"),
   awards: z.array(z.string()).default([]),
   video_url: z.string().min(1, "Video URL is required").url("Must be a valid URL"),
+  poster_url: z.string().url("Must be a valid URL").nullable().optional(),
+  video_aspect_ratio: z.string().nullable().optional(),
   is_featured: z.boolean().default(false),
 });
 
