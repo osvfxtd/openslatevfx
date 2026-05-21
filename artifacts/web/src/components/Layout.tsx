@@ -144,6 +144,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
               src={logoUrl}
               alt="Openslate Logo"
               className="h-8 w-8 object-contain"
+              loading="eager"
+              fetchPriority="high"
             />
             <span className="text-lg tracking-[0.12em] text-primary" style={{ fontFamily: "'Roboto', sans-serif", fontWeight: 400 }}>
               Open Slate
