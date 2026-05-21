@@ -2,11 +2,12 @@ import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { usePageTransition } from "@/components/PageTransition";
 import { useSEO } from "@/hooks/useSEO";
+import { CONTACT_EMAIL, COMPANY_URL, COMPANY_ADDRESS } from "@/lib/constants";
 
 const SECTIONS = [
   {
     title: "1. Who We Are",
-    body: `Open Slate VFX ("we", "our", "us") is a visual effects production company based in Pune, India. This Privacy Policy explains how we collect, use, and protect information when you visit our website at openslatevfx.com (the "Site") or contact us through it.\n\nIf you have questions about this policy, contact us at: team@openslatevfx.com`,
+    body: `Open Slate VFX ("we", "our", "us") is a visual effects production company based in Pune, India. This Privacy Policy explains how we collect, use, and protect information when you visit our website at ${COMPANY_URL} (the "Site") or contact us through it.\n\nIf you have questions about this policy, contact us at: ${CONTACT_EMAIL}`,
   },
   {
     title: "2. Information We Collect",
@@ -18,7 +19,7 @@ const SECTIONS = [
   },
   {
     title: "4. Legal Basis for Processing (GDPR)",
-    body: `If you are located in the European Economic Area (EEA), we process your personal data under the following legal bases:\n\n• Legitimate interest — to respond to business enquiries and improve our Site.\n• Consent — where you have explicitly provided information through a form.\n• Legal obligation — where processing is required by law.\n\nYou may withdraw your consent at any time by contacting us at team@openslatevfx.com.`,
+    body: `If you are located in the European Economic Area (EEA), we process your personal data under the following legal bases:\n\n• Legitimate interest — to respond to business enquiries and improve our Site.\n• Consent — where you have explicitly provided information through a form.\n• Legal obligation — where processing is required by law.\n\nYou may withdraw your consent at any time by contacting us at ${CONTACT_EMAIL}.`,
   },
   {
     title: "5. Cookies & Tracking",
@@ -38,7 +39,7 @@ const SECTIONS = [
   },
   {
     title: "9. Your Rights",
-    body: `Depending on your jurisdiction, you may have the right to:\n\n• Access the personal data we hold about you.\n• Request correction of inaccurate data.\n• Request deletion ("right to be forgotten") of your personal data.\n• Restrict or object to our processing of your data.\n• Data portability — request your data in a machine-readable format.\n• Lodge a complaint with your local data protection authority.\n\nTo exercise any of these rights, email us at team@openslatevfx.com. We will respond within 30 days.`,
+    body: `Depending on your jurisdiction, you may have the right to:\n\n• Access the personal data we hold about you.\n• Request correction of inaccurate data.\n• Request deletion ("right to be forgotten") of your personal data.\n• Restrict or object to our processing of your data.\n• Data portability — request your data in a machine-readable format.\n• Lodge a complaint with your local data protection authority.\n\nTo exercise any of these rights, email us at ${CONTACT_EMAIL}. We will respond within 30 days.`,
   },
   {
     title: "10. Data Security",
@@ -46,7 +47,7 @@ const SECTIONS = [
   },
   {
     title: "11. Children's Privacy",
-    body: `This Site is not directed at children under the age of 13. We do not knowingly collect personal data from children. If you believe we have inadvertently collected data from a child, please contact us immediately at team@openslatevfx.com and we will delete it.`,
+    body: `This Site is not directed at children under the age of 13. We do not knowingly collect personal data from children. If you believe we have inadvertently collected data from a child, please contact us immediately at ${CONTACT_EMAIL} and we will delete it.`,
   },
   {
     title: "12. Changes to This Policy",
@@ -54,7 +55,7 @@ const SECTIONS = [
   },
   {
     title: "13. Contact & Complaints",
-    body: `For any privacy-related questions, requests, or complaints:\n\nOpen Slate VFX\n5th Floor, Lalani Quantum Building, AH47, Bavdhan, Pune, Maharashtra 411021, India\nEmail: team@openslatevfx.com\n\nIf you are not satisfied with our response, you have the right to contact the relevant data protection authority in your jurisdiction.`,
+    body: `For any privacy-related questions, requests, or complaints:\n\nOpen Slate VFX\n${COMPANY_ADDRESS}\nEmail: ${CONTACT_EMAIL}\n\nIf you are not satisfied with our response, you have the right to contact the relevant data protection authority in your jurisdiction.`,
   },
 ];
 
