@@ -18,11 +18,11 @@ export interface Project {
   client_display_mode?: ProjectClientDisplayMode;
   client_display_text?: string | null;
   year: number;
-  description: string;
+  description?: string | null;
   highlights?: string;
   vfx_supervisor: string;
   vfx_producer?: string;
-  shot_count: number;
+  shot_count?: number | null;
   awards: string[];
   video_url: string;
   poster_url?: string | null;
