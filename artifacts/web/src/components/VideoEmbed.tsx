@@ -527,7 +527,7 @@ interface VideoPlayerProps {
 }
 
 export function VideoPlayer({ src, poster, className = "absolute inset-0 w-full h-full object-cover", style }: VideoPlayerProps) {
-  const { muted, registerActiveVideo } = useMute();
+  const { registerActiveVideo } = useMute();
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
 
@@ -543,41 +543,7 @@ export function VideoPlayer({ src, poster, className = "absolute inset-0 w-full 
     return release;
   }, [src, inView, registerActiveVideo]);
 
-  const sendMuteToIframe = useCallback((isMuted: boolean) => {
-    const type = getVideoType(src);
-    const iframe = iframeRef.current;
-    if (!iframe?.contentWindow) return;
-
-    if (type === "youtube") {
-      iframe.contentWindow.postMessage(
-        JSON.stringify({ event: "command", func: isMuted ? "mute" : "unMute", args: "" }),
-        "https://www.youtube.com"
-      );
-    } else if (type === "vimeo") {
-      iframe.contentWindow.postMessage(
-        JSON.stringify({ method: "setVolume", value: isMuted ? 0 : 1 }),
-        "https://player.vimeo.com"
-      );
-    } else if (type === "gumlet") {
-      iframe.contentWindow.postMessage(
-        JSON.stringify({ type: isMuted ? "mute" : "unmute" }),
-        "https://play.gumlet.io"
-      );
-    }
-  }, [src]);
-
-  useEffect(() => {
-    const type = getVideoType(src);
-    if (type === "mp4") {
-      if (videoRef.current) videoRef.current.muted = muted;
-    } else {
-      sendMuteToIframe(muted);
-    }
-  }, [muted, src, sendMuteToIframe]);
-
-  const handleIframeLoad = useCallback(() => {
-    sendMuteToIframe(muted);
-  }, [muted, sendMuteToIframe]);
+  const handleIframeLoad = useCallback(() => {}, []);
 
   if (!src) return null;
   const type = getVideoType(src);
