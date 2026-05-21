@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PhoneInput } from "@/components/ui/phone-input";
+import { JOBS_EMAIL } from "@/lib/constants";
 import { useQuery } from "@tanstack/react-query";
 
 const BASE = ((import.meta.env.VITE_API_URL as string | undefined) ?? "").replace(/\/$/, "");
@@ -291,7 +292,7 @@ function ApplyModal({ job, onClose }: { job: JobOpening; onClose: () => void }) 
           style={{
             maxHeight: "92dvh",
             borderRadius: "20px 20px 0 0",
-            transform: `translateY(${isVisible ? dragOffset : "100%"}px)`,
+            transform: isVisible ? `translateY(${dragOffset}px)` : `translateY(100%)`,
             transition: isDragging ? "none" : "transform 0.32s cubic-bezier(0.32,0.72,0,1)",
             ...sheetStyle,
           }}
@@ -533,10 +534,10 @@ export default function Careers() {
           <p className="font-editorial text-sm max-w-md mx-auto" style={{ color: "rgba(255,255,255,0.36)", lineHeight: "1.9", letterSpacing: "0.02em" }}>
             No open positions at the moment. But exceptional talent never goes unnoticed — send your resume to{" "}
             <a
-              href="mailto:osjobs@openslatevfx.com?subject=Resume%20Submission"
+              href={`mailto:${JOBS_EMAIL}?subject=Resume%20Submission`}
               className="text-primary hover:text-primary/80 transition-colors underline underline-offset-4 decoration-primary/40 hover:decoration-primary"
             >
-              osjobs@openslatevfx.com
+              {JOBS_EMAIL}
             </a>{" "}
             and we'll reach out when the right role opens up.
           </p>
