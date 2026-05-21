@@ -75,8 +75,6 @@ function AppShell() {
 const isDebugMode = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("debug") === "1";
 
 function App() {
-  if (isDebugMode) return <ApiDiagnostic />;
-
   // Double-rAF visibility lift
   // ─────────────────────────────────────────────────────────────────────────
   // useLayoutEffect fires synchronously after React commits the DOM but BEFORE
@@ -116,6 +114,8 @@ function App() {
       cancelAnimationFrame(raf2);
     };
   }, []);
+
+  if (isDebugMode) return <ApiDiagnostic />;
 
   return (
     <ErrorBoundary>
