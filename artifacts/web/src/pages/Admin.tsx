@@ -3072,14 +3072,15 @@ function ProjectFormModal({
 
           {/* Highlights */}
           <div className="space-y-1.5">
-            <label className="text-xs font-bold uppercase tracking-widest text-white/50">Highlights *</label>
+            <label className="text-xs font-bold uppercase tracking-widest text-white/50">Highlights * <span className="normal-case font-normal">(one point per line)</span></label>
             <textarea
               {...register("highlights")}
-              rows={4}
-              placeholder="Project highlights…"
+              rows={6}
+              placeholder={"Sole VFX Vendor for this Netflix feature film\nShots Managed – 425\n2D Comp | Chroma BG Replacement | Set Extensions | Cleanups"}
               className={inputCls(errors.highlights) + " resize-none"}
             />
             {errors.highlights && <p className="text-xs text-destructive">{errors.highlights.message}</p>}
+            <p className="text-[11px] text-white/40">Each line becomes a separate bullet point on the project page. Legacy semicolon-separated entries also display correctly.</p>
           </div>
 
           {/* Awards */}
