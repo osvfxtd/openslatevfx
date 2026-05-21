@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { usePageTransition } from "@/components/PageTransition";
 import { useSEO } from "@/hooks/useSEO";
+import { CONTACT_EMAIL, COMPANY_URL, COMPANY_ADDRESS } from "@/lib/constants";
 
 const SECTIONS = [
   {
@@ -18,7 +19,7 @@ const SECTIONS = [
   },
   {
     title: "4. Portfolio & Client Content",
-    body: `Project showcases and showreel materials are published with the consent of relevant clients or as permitted under standard industry portfolio agreements. If you are a rights holder and have concerns regarding any content displayed, please contact us at team@openslatevfx.com and we will address your concern promptly.`,
+    body: `Project showcases and showreel materials are published with the consent of relevant clients or as permitted under standard industry portfolio agreements. If you are a rights holder and have concerns regarding any content displayed, please contact us at ${CONTACT_EMAIL} and we will address your concern promptly.`,
   },
   {
     title: "5. Contact Form & Communications",
@@ -46,7 +47,7 @@ const SECTIONS = [
   },
   {
     title: "11. Contact Us",
-    body: `If you have any questions about these Terms of Use, please reach out to us:\n\nOpen Slate VFX\n5th Floor, Lalani Quantum Building, AH47, Bavdhan, Pune, Maharashtra 411021, India\nEmail: team@openslatevfx.com`,
+    body: `If you have any questions about these Terms of Use, please reach out to us:\n\nOpen Slate VFX\n${COMPANY_ADDRESS}\nEmail: ${CONTACT_EMAIL}`,
   },
 ];
 
@@ -105,7 +106,7 @@ export default function TermsOfUse() {
         </div>
         <p className="mt-5 text-white/45 text-sm leading-relaxed max-w-2xl"
           style={{ fontFamily: "'Poppins', sans-serif", fontWeight: 300 }}>
-          Please read these terms carefully before using our website. By accessing openslatevfx.com you confirm that you have read, understood, and agree to be bound by these terms.
+          Please read these terms carefully before using our website. By accessing {COMPANY_URL} you confirm that you have read, understood, and agree to be bound by these terms.
         </p>
       </div>
 
