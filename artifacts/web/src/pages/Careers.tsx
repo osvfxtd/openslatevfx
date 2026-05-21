@@ -145,6 +145,12 @@ function ApplyModal({ job, onClose }: { job: JobOpening; onClose: () => void }) 
     }
   };
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") handleClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isVisible, dragOffset]);
+
   const sheetStyle: React.CSSProperties = {
     background: "linear-gradient(160deg, rgba(255,255,255,0.13) 0%, rgba(255,255,255,0.07) 60%, rgba(160,185,255,0.04) 100%)",
     backdropFilter: "blur(28px) saturate(1.5)",
