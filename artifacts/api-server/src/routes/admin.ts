@@ -35,7 +35,9 @@ async function verifyAdminPassword(candidate: string): Promise<boolean> {
     if (row?.value) {
       return bcrypt.compare(candidate, row.value);
     }
-  } catch {}
+  } catch (err) {
+    console.error("[verifyAdminPassword] DB error, falling back to env password:", err);
+  }
   return candidate === effectiveAdminPassword;
 }
 
@@ -509,7 +511,7 @@ router.put("/services/:id", requireAuth, async (req, res) => {
 });
 
 router.get("/projects", requireAuth, async (_req, res) => {
-  const projects = await db.select().from(projectsTable).orderBy(projectsTable.created_at);
+  const projects = await db.select().from(projectsTable).orderBy(desc(projectsTable.created_at));
   res.json(projects);
 });
 
@@ -536,6 +538,7 @@ const projectWriteSchema = z.object({
   year: z.coerce.number().int().min(1900).max(2100),
   highlights: z.string().min(1, "Highlights is required"),
   vfx_supervisor: z.string().default(""),
+  vfx_producer: z.string().optional().nullable(),
   studio_status: z.enum(["Sole VFX Vendor", "2nd VFX Vendor", "Primary VFX Vendor"]).default("Sole VFX Vendor"),
   studio_supervision: z.enum(["Yes", "NA"]).default("Yes"),
   awards: z.array(z.string()).default([]),
