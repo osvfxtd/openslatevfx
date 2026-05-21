@@ -7,12 +7,15 @@ import {
   servicesTable,
   siteSettingsTable,
   teamMembersTable,
+  insertProjectSchema,
+  insertServiceSchema,
+  insertJobOpeningSchema,
 } from "./schema";
 
-import servicesSeed from "./seed-data/services.json" with { type: "json" };
-import projectsSeed from "./seed-data/projects.json" with { type: "json" };
+import servicesSeedRaw from "./seed-data/services.json" with { type: "json" };
+import projectsSeedRaw from "./seed-data/projects.json" with { type: "json" };
 import teamMembersSeed from "./seed-data/team_members.json" with { type: "json" };
-import jobOpeningsSeed from "./seed-data/job_openings.json" with { type: "json" };
+import jobOpeningsSeedRaw from "./seed-data/job_openings.json" with { type: "json" };
 import siteSettingsSeed from "./seed-data/site_settings.json" with { type: "json" };
 
 type AnyDb = NodePgDatabase<Record<string, unknown>>;
@@ -33,6 +36,21 @@ async function tableCount(db: AnyDb, tableName: string): Promise<number> {
   return rows[0]?.c ?? 0;
 }
 
+/* Strip unknown fields so stale JSON keys never reach the DB */
+const insertProjectSchemaSafe = insertProjectSchema.strip();
+const insertServiceSchemaSafe = insertServiceSchema.strip();
+const insertJobOpeningSchemaSafe = insertJobOpeningSchema.strip();
+
+const servicesSeed = servicesSeedRaw.map((s: Record<string, unknown>) =>
+  insertServiceSchemaSafe.parse(s)
+);
+const projectsSeed = projectsSeedRaw.map((p: Record<string, unknown>) =>
+  insertProjectSchemaSafe.parse(p)
+);
+const jobOpeningsSeed = jobOpeningsSeedRaw.map((j: Record<string, unknown>) =>
+  insertJobOpeningSchemaSafe.parse(j)
+);
+
 export async function seedIfEmpty(db: AnyDb): Promise<SeedReport> {
   const report: SeedReport = {
     services: 0,
@@ -44,14 +62,14 @@ export async function seedIfEmpty(db: AnyDb): Promise<SeedReport> {
 
   const servicesResult = await db
     .insert(servicesTable)
-    .values(servicesSeed as (typeof servicesTable.$inferInsert)[])
+    .values(servicesSeed)
     .onConflictDoNothing({ target: servicesTable.slug })
     .returning({ id: servicesTable.id });
   report.services = servicesResult.length;
 
   const projectsResult = await db
     .insert(projectsTable)
-    .values(projectsSeed as (typeof projectsTable.$inferInsert)[])
+    .values(projectsSeed)
     .onConflictDoNothing({ target: projectsTable.slug })
     .returning({ id: projectsTable.id });
   report.projects = projectsResult.length;
@@ -74,7 +92,7 @@ export async function seedIfEmpty(db: AnyDb): Promise<SeedReport> {
   if ((await tableCount(db, "job_openings")) === 0) {
     const inserted = await db
       .insert(jobOpeningsTable)
-      .values(jobOpeningsSeed as (typeof jobOpeningsTable.$inferInsert)[])
+      .values(jobOpeningsSeed)
       .returning({ id: jobOpeningsTable.id });
     report.job_openings = inserted.length;
   }
