@@ -18,6 +18,9 @@ app.set("trust proxy", 1);
 const PRODUCTION_ORIGIN = "https://openslatevfx.com";
 
 const resolveOrigins = (): string[] | boolean => {
+  if (process.env.ALLOWED_ORIGINS === "*") {
+    return true; // allow all origins
+  }
   if (process.env.ALLOWED_ORIGINS) {
     return process.env.ALLOWED_ORIGINS.split(",").map((o) => o.trim()).filter(Boolean);
   }
@@ -72,11 +75,10 @@ app.use(express.urlencoded({ extended: true, limit: "2mb" }));
 // Global rate limiter — broad defence before any route logic runs
 const globalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,   // 15 minutes
-  max: 200,                    // 200 requests per IP per window (generous for real users)
+  max: 300,                    // 300 requests per IP per window — generous for real users, blocks scrapers
   standardHeaders: true,       // Return RateLimit-* headers (RFC 6585)
   legacyHeaders: false,
   message: { error: "Too many requests. Please slow down and try again shortly." },
-  skip: (req) => req.method === "GET", // GET requests are read-only; don't penalise them
 });
 
 app.use("/api", globalLimiter, router);
