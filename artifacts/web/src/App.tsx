@@ -9,6 +9,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { PageLoader } from "@/components/PageLoader";
 import { SmoothScrollProvider } from "@/components/SmoothScroll";
 import { Preloader, usePreloader } from "@/components/Preloader";
+import { ApiDiagnostic } from "@/components/ApiDiagnostic";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
@@ -71,7 +72,11 @@ function AppShell() {
   );
 }
 
+const isDebugMode = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("debug") === "1";
+
 function App() {
+  if (isDebugMode) return <ApiDiagnostic />;
+
   // Double-rAF visibility lift
   // ─────────────────────────────────────────────────────────────────────────
   // useLayoutEffect fires synchronously after React commits the DOM but BEFORE
