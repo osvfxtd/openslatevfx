@@ -7,8 +7,6 @@ export function MusicToggle() {
   const [hovered, setHovered] = useState(false);
   const ducked = activeVideoCount > 0 && !musicMuted;
   const on = !musicMuted;
-  const videoButtonVisible = activeVideoCount > 0;
-  const bottomOffset = videoButtonVisible ? 92 : 28;
   const action = musicMuted ? "PLAY MUSIC" : "MUTE MUSIC";
 
   return (
@@ -21,7 +19,7 @@ export function MusicToggle() {
       aria-label={musicMuted ? "Play background music" : "Mute background music"}
       style={{
         position: "fixed",
-        bottom: bottomOffset,
+        bottom: 28,
         right: 28,
         zIndex: 500,
         width: 52,
