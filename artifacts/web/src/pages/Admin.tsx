@@ -2689,6 +2689,7 @@ type FullProjectRecord = ProjectRecord & {
   client_display_text: string | null;
   highlights: string;
   vfx_supervisor: string;
+  vfx_producer?: string | null;
   studio_status: "Sole VFX Vendor" | "2nd VFX Vendor" | "Primary VFX Vendor";
   studio_supervision: string;
   awards: string[];
@@ -2712,6 +2713,7 @@ const projectFormSchema = z.object({
   year: z.coerce.number().int().min(1900).max(2100),
   video_url: z.string().min(1, "Video URL is required"),
   vfx_supervisor: z.string().default(""),
+  vfx_producer: z.string().optional(),
   studio_status: z.enum(["Sole VFX Vendor", "2nd VFX Vendor", "Primary VFX Vendor"]).default("Sole VFX Vendor"),
   studio_supervision: z.enum(["Yes", "NA"]).default("Yes"),
   highlights: z.string().min(1, "Highlights is required"),
@@ -2766,9 +2768,10 @@ function ProjectFormModal({
           year: project.year,
           video_url: project.video_url,
           vfx_supervisor: project.vfx_supervisor,
+          vfx_producer: project.vfx_producer ?? "",
           studio_status: project.studio_status,
           studio_supervision: project.studio_supervision as "Yes" | "NA",
-          highlights: project.highlights,
+          highlights: project.highlights.replace(/;+/g, "\n"),
           awards: project.awards.join("\n"),
           client_display_mode: project.client_display_mode ?? (project.client_logo ? "logo" : "text"),
           client_display_text: project.client_display_text ?? "",
@@ -3042,6 +3045,12 @@ function ProjectFormModal({
               <label className="text-xs font-bold uppercase tracking-widest text-white/50">VFX Supervisor</label>
               <input {...register("vfx_supervisor")} placeholder="e.g. Anand Menon" className={inputCls()} />
             </div>
+          </div>
+
+          {/* VFX Producer */}
+          <div className="space-y-1.5">
+            <label className="text-xs font-bold uppercase tracking-widest text-white/50">VFX Producer</label>
+            <input {...register("vfx_producer")} placeholder="e.g. Priya Menon" className={inputCls()} />
           </div>
 
           {/* Video URL */}
