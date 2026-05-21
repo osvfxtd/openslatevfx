@@ -19,6 +19,7 @@ router.get("/", async (_req, res) => {
       settings[row.key] = row.value;
     }
   }
+  res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
   res.json(settings);
 });
 
