@@ -494,7 +494,6 @@ router.get("/services", requireAuth, async (_req, res) => {
 const serviceUpdateSchema = z.object({
   title: z.string().min(1).optional(),
   description: z.string().optional(),
-  features: z.array(z.string()).optional(),
   video_url: z.string().optional().nullable(),
   poster_url: z.string().optional().nullable(),
   carousel_tag: z.string().optional().nullable(),
@@ -531,7 +530,7 @@ const projectWriteSchema = z.object({
   slug: z.string().min(1, "Slug is required").regex(/^[a-z0-9_-]+$/, "Slug must be lowercase letters, numbers, hyphens, and underscores only"),
   title: z.string().min(1, "Title is required"),
   category: z.enum(["film_tv", "advertising", "ai", "unreal", "web_series"]),
-  client: z.string().min(1, "Client is required"),
+  client: z.string(),
   client_logo: z.string().nullable().optional(),
   client_display_mode: z.enum(["logo", "text"]).default("text"),
   client_display_text: z.string().nullable().optional(),
@@ -539,9 +538,6 @@ const projectWriteSchema = z.object({
   highlights: z.string().min(1, "Highlights is required"),
   vfx_supervisor: z.string().default(""),
   vfx_producer: z.string().optional().nullable(),
-  studio_status: z.enum(["Sole VFX Vendor", "2nd VFX Vendor", "Primary VFX Vendor"]).default("Sole VFX Vendor"),
-  studio_supervision: z.enum(["Yes", "NA"]).default("Yes"),
-  awards: z.array(z.string()).default([]),
   video_url: z.string().min(1, "Video URL is required").url("Must be a valid URL"),
   poster_url: z.string().url("Must be a valid URL").nullable().optional(),
   video_aspect_ratio: z.string().nullable().optional(),
@@ -554,8 +550,10 @@ router.post("/projects", requireAuth, async (req, res) => {
     res.status(400).json({ error: "Validation failed", details: parsed.error.flatten() });
     return;
   }
+  const data = { ...parsed.data };
+  if (data.client_display_text?.trim()) data.client = "";
   try {
-    const [project] = await db.insert(projectsTable).values(parsed.data).returning();
+    const [project] = await db.insert(projectsTable).values(data).returning();
     res.status(201).json(project);
   } catch (err: any) {
     if (err?.code === "23505") {
@@ -574,8 +572,10 @@ router.put("/projects/:id", requireAuth, async (req, res) => {
     res.status(400).json({ error: "Validation failed", details: parsed.error.flatten() });
     return;
   }
+  const data = { ...parsed.data };
+  if (data.client_display_text?.trim()) data.client = "";
   try {
-    const [project] = await db.update(projectsTable).set(parsed.data).where(eq(projectsTable.id, id)).returning();
+    const [project] = await db.update(projectsTable).set(data).where(eq(projectsTable.id, id)).returning();
     if (!project) { res.status(404).json({ error: "Project not found" }); return; }
     res.json(project);
   } catch (err: any) {
