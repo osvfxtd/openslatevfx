@@ -3,7 +3,6 @@ import { useState, useEffect, useRef, lazy, Suspense } from "react";
 import gsap from "gsap";
 import { cn } from "@/lib/utils";
 import { Menu, X, ArrowUp, Facebook, Instagram, Linkedin, Youtube, Mail, MapPin } from "lucide-react";
-import { SoundToggle } from "./SoundToggle";
 import { MusicToggle } from "./MusicToggle";
 import { BackgroundMusic } from "./BackgroundMusic";
 import { CONTACT_EMAIL } from "@/lib/constants";
@@ -286,7 +285,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
       <BackgroundMusic />
       <MusicToggle />
-      <SoundToggle />
 
       {/* ── Back to Top button ── */}
       <button
