@@ -12,21 +12,9 @@ import { Label } from "@/components/ui/label";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { JOBS_EMAIL } from "@/lib/constants";
 import { useQuery } from "@tanstack/react-query";
+import type { JobOpening } from "@/lib/types";
 
 const BASE = ((import.meta.env.VITE_API_URL as string | undefined) ?? "").replace(/\/$/, "");
-
-type JobOpening = {
-  id: number;
-  title: string;
-  department: string;
-  location: string;
-  type: string;
-  description: string;
-  responsibilities: string[];
-  skills_required: string[];
-  is_active: boolean;
-  created_at: string;
-};
 
 function useJobs() {
   return useQuery<JobOpening[]>({
@@ -89,8 +77,12 @@ function ApplyModal({ job, onClose }: { job: JobOpening; onClose: () => void }) 
       });
 
       if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error ?? "Submission failed");
+        let message = "Submission failed";
+        try {
+          const err = await res.json();
+          message = err.error ?? message;
+        } catch {}
+        throw new Error(message);
       }
 
       setSubmitted(true);
