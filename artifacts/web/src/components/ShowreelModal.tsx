@@ -18,7 +18,7 @@ interface ShowreelModalProps {
 export function ShowreelModal({
   isOpen,
   onClose,
-  videoSrc = "https://media.w3.org/2010/05/sintel/trailer_hd.mp4",
+  videoSrc,
 }: ShowreelModalProps) {
   const overlayRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
