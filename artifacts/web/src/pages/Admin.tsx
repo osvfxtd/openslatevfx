@@ -5,6 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useAdminAuth, useGetAdminMessages, useMarkMessageRead, useDeleteMessage, type AdminMessagesResponse } from "@workspace/api-client-react";
 import { useAdminAuthState } from "@/hooks/use-admin-auth-state";
+import type { JobOpening } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -244,19 +245,6 @@ function AdminLogin({ onLogin }: { onLogin: (token: string) => void }) {
 
 type Tab = "analytics" | "inbox" | "jobs" | "applications" | "settings" | "services" | "works" | "projects" | "audit";
 
-type JobOpening = {
-  id: number;
-  title: string;
-  department: string;
-  location: string;
-  type: string;
-  description: string;
-  responsibilities: string[];
-  skills_required: string[];
-  is_active: boolean;
-  created_at: string;
-};
-
 type JobApplication = {
   id: number;
   job_id: number;
@@ -367,8 +355,12 @@ function JobFormModal({
         return;
       }
       if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error ?? "Failed to save job");
+        let message = "Failed to save job";
+        try {
+          const err = await res.json();
+          message = err.error ?? message;
+        } catch {}
+        throw new Error(message);
       }
 
       await qc.invalidateQueries({ queryKey: ["admin-jobs"] });
