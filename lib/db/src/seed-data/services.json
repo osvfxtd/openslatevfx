@@ -5,28 +5,16 @@
     "description": "From blockbuster sequences to prestige television, we deliver frame-perfect visual effects that seamlessly integrate with live-action footage. Every pixel, every frame, built to endure.",
     "video_url": "https://play.gumlet.io/embed/6a019bc7d4e28d9d1cbf74cc",
     "poster_url": "/images/film-tv.png",
-    "carousel_tag": "01 — VFX · Color · Compositing"
+    "carousel_tag": "01 — VFX · Color · Compositing",
+    "display_order": 1
   },
   {
     "slug": "ai",
     "title": "Generative AI",
     "description": "We sit at the frontier of machine-learning and creativity — deploying neural rendering, diffusion pipelines and generative tools to accelerate production and unlock impossibilities.",
     "video_url": "https://play.gumlet.io/embed/69f8308c609709b32f9b5c5b",
-    "carousel_tag": "03 — ML · NeRF · Diffusion"
-  },
-  {
-    "slug": "advertising",
-    "title": "Advertising & Brand",
-    "description": "Campaigns that stop the scroll and define brands. We craft high-impact commercial visual effects and motion design that speak the language of luxury and performance.",
-    "video_url": "https://media.w3.org/2010/05/video/movie_300.mp4",
-    "carousel_tag": "02 — Motion · CG · Brand"
-  },
-  {
-    "slug": "unreal",
-    "title": "Unreal Previz & Post Viz",
-    "description": "Real-time world-building on LED volumes. We design virtual production environments and interactive experiences that collapse the boundary between physical and digital.",
-    "video_url": "https://media.w3.org/2010/05/bunny/trailer.mp4",
-    "carousel_tag": "04 — Previz · Post Viz · Real-time"
+    "carousel_tag": "03 — ML · NeRF · Diffusion",
+    "display_order": 2
   },
   {
     "slug": "production-post",
@@ -34,6 +22,23 @@
     "description": "End-to-end production and post services including editorial, colour grading, audio, and delivery — ensuring your project reaches audiences in perfect condition across all platforms.",
     "video_url": "https://media.w3.org/2010/05/video/movie_300.mp4",
     "poster_url": "/images/web-series.png",
-    "carousel_tag": "05 — Series · Post · Grade"
+    "carousel_tag": "05 — Series · Post · Grade",
+    "display_order": 3
+  },
+  {
+    "slug": "advertising",
+    "title": "Advertising & Brand",
+    "description": "Campaigns that stop the scroll and define brands. We craft high-impact commercial visual effects and motion design that speak the language of luxury and performance.",
+    "video_url": "https://media.w3.org/2010/05/video/movie_300.mp4",
+    "carousel_tag": "02 — Motion · CG · Brand",
+    "display_order": 4
+  },
+  {
+    "slug": "unreal",
+    "title": "Unreal Previz & Post Viz",
+    "description": "Real-time world-building on LED volumes. We design virtual production environments and interactive experiences that collapse the boundary between physical and digital.",
+    "video_url": "https://media.w3.org/2010/05/bunny/trailer.mp4",
+    "carousel_tag": "04 — Previz · Post Viz · Real-time",
+    "display_order": 5
   }
 ]
