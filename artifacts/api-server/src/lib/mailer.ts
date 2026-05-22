@@ -5,9 +5,7 @@ import { eq } from "drizzle-orm";
 function createTransport() {
   const user = process.env.GMAIL_USER;
   const pass = process.env.GMAIL_APP_PASSWORD;
-  if (!user || !pass) {
-    throw new Error("GMAIL_USER and GMAIL_APP_PASSWORD env vars are required");
-  }
+  if (!user || !pass) throw new Error("GMAIL_USER and GMAIL_APP_PASSWORD env vars are required");
   return nodemailer.createTransport({
     service: "gmail",
     auth: { user, pass },
@@ -30,7 +28,7 @@ export interface ApplicationEmailData {
   job_title: string;
   job_department: string;
   showreel_link?: string | null;
-  notice_period?: string | null;
+  notice_period?: string | null; 
   resume_filename?: string | null;
 }
 
@@ -63,7 +61,6 @@ export async function sendContactAlert(data: ContactEmailData): Promise<void> {
   }
 
   const recipients = await getActiveRecipients();
-  const senderEmail = process.env.GMAIL_USER;
 
   const projectTypeLabel: Record<string, string> = {
     film_tv: "Film & TV",
@@ -122,7 +119,7 @@ export async function sendContactAlert(data: ContactEmailData): Promise<void> {
 </html>`;
 
   await createTransport().sendMail({
-    from: `"Open Slate VFX" <${senderEmail}>`,
+    from: `"Open Slate VFX" <${process.env.GMAIL_USER}>`,
     to: recipients.join(", "),
     subject: `[New Inquiry] ${data.name} — ${projectType}`,
     html,
@@ -138,7 +135,6 @@ export async function sendApplicationAlert(data: ApplicationEmailData): Promise<
   }
 
   const recipients = await getActiveRecipients();
-  const senderEmail = process.env.GMAIL_USER;
 
   const html = `
 <!DOCTYPE html>
@@ -212,7 +208,7 @@ export async function sendApplicationAlert(data: ApplicationEmailData): Promise<
 </html>`;
 
   await createTransport().sendMail({
-    from: `"Open Slate VFX" <${senderEmail}>`,
+    from: `"Open Slate VFX" <${process.env.GMAIL_USER}>`,
     to: recipients.join(", "),
     subject: `[New Application] ${data.name} — ${data.job_title}`,
     html,
