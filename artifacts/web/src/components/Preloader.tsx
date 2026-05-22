@@ -14,7 +14,7 @@ const SESSION_KEY = "openslate_preloader_seen";
  * on Chrome (Windows), Safari (iOS), and Chrome (Android).
  *
  * ROOT CAUSE ANALYSIS:
- * Three independent causes, all fixed together:
+ * Four independent causes, all fixed together:
  *
  * CAUSE 1 — Transparent preloader wrapper exposes browser canvas
  *   The outer wrapper div (wrapRef) had NO background color. It relied on the
@@ -23,71 +23,52 @@ const SESSION_KEY = "openslate_preloader_seen";
  *   LEFT of the sliding curtain shows through the TRANSPARENT wrapper to the
  *   browser's compositing surface. On some GPUs and OS configurations, the
  *   browser's default canvas color is white before CSS paints are flushed.
- *   FIX: Add background:#000 to the wrapRef wrapper itself. Now as the
- *   curtain slides off, the area it vacates shows the wrapper's black
- *   background — not the raw browser surface.
+ *   FIX: Add background:#000 to the wrapRef wrapper itself.
  *
  * CAUSE 2 — `display:none` triggers a full GPU repaint frame that flashes white
  *   The original code used `gsap.set(wrapRef, { display:"none" })` at t=3.95.
  *   Setting display:none on a large position:fixed element forces the browser
  *   to remove it from the render tree and do a synchronous repaint of the
  *   entire viewport. On mobile Safari and Chrome (Windows) with hardware
- *   acceleration, the GPU may briefly show a blank white compositing frame
- *   during this repaint before the content below is re-composited.
- *   FIX: Use `visibility:hidden` + `pointer-events:none` instead of
- *   display:none. visibility:hidden keeps the element in the layout tree
- *   (no reflow, no repaint) — the GPU simply stops compositing that layer.
- *   No white frame is ever exposed.
+ *   acceleration, the GPU may briefly show a blank white compositing frame.
+ *   FIX: Use `visibility:hidden` + `pointer-events:none` instead.
  *
  * CAUSE 3 — Curtain wipe reveals main page before first dark frame is painted
- *   The original wipe (curtain slides left) revealed the MAIN PAGE CONTENT
- *   behind the transparent wrapper as the curtain moved. If React's Suspense
- *   lazy-load (Home page chunk) hadn't committed its first paint yet, or if
- *   the Three.js WebGL canvas hadn't completed its first dark frame, what was
- *   revealed could be a white/grey Suspense fallback or blank canvas.
- *   FIX: After the curtain fully exits at t=3.95, fade the wrapper itself
- *   (which has background:#000) from opacity:1 → opacity:0 over 0.4s. This
- *   means the wipe now reveals the wrapper's own black background (not the
- *   main page), and the main page is only revealed via a smooth cross-fade
- *   from black. By t=4.35, the main page has definitely painted its first
- *   dark frame, so no white is ever exposed.
+ *   FIX: Fade the wrapper itself (background:#000) from opacity:1 → opacity:0
+ *   over 0.42s after the curtain fully exits. The main page is only revealed
+ *   via a smooth cross-fade from black. By then it has painted its first dark
+ *   frame, so no white is ever exposed.
  *
- * APPROACHES TRIED THAT DID NOT WORK:
- *
- * ✗ TRIED: Setting body { background: #000 !important } in index.html <style>
- *   WHY IT FAILED: In CSS Cascade Level 5, !important declarations in
- *   @layer (like @layer base in index.css) have HIGHER cascade priority
- *   than unlayered !important rules from <style> tags. The @layer base rule
- *   `body { background: transparent !important }` wins, making body
- *   transparent. The html { background:#000 } is preserved, but the repaint
- *   flash (Cause 2) and transparent wrapper (Cause 1) still expose white.
- *
- * ✗ TRIED: Adding color-scheme:dark to <html> and <meta name="color-scheme">
- *   WHY IT FAILED: color-scheme dark tells the browser to use a dark system
- *   canvas color, but this only applies to the initial empty paint before CSS
- *   loads (before visibility:hidden lifts). The flash happens AFTER the
- *   preloader animation, not before — so color-scheme has no effect on it.
- *
- * ✗ TRIED: Adding a high-z-index black overlay to Layout.tsx via Suspense
- *   WHY IT FAILED: The overlay had z-index:99998 but was inside the React
- *   Suspense boundary. If the main chunk hadn't loaded, the overlay itself
- *   wasn't rendered yet — defeating its purpose. Also required prop-drilling
- *   state across App.tsx → Layout.tsx which was messy.
- *
- * ✗ TRIED: Changing curtain animation to scaleX(0) from right edge
- *   WHY IT FAILED: The wrapper was still transparent (Cause 1), so as the
- *   curtain shrank, the raw browser surface was exposed. The `display:none`
- *   repaint flash (Cause 2) also still occurred at the end.
+ * CAUSE 4 — React DOM unmounting the preloader triggers GPU layer recomposite
+ *   The previous code called onComplete() which called setShow(false) which
+ *   caused React to REMOVE the preloader DOM node from the tree. Even with
+ *   opacity:0 and visibility:hidden, removing a position:fixed z-index:99999
+ *   willChange:opacity GPU compositor layer forces the browser to re-composite
+ *   all underlying layers. On Chrome/Windows and some mobile GPUs this causes
+ *   a single white frame before the compositor catches up with the dark content.
+ *   FIX: The Preloader component is NEVER unmounted. It is self-contained,
+ *   manages its own visibility internally, and stays in the DOM indefinitely
+ *   with visibility:hidden once the animation completes. No React state setter
+ *   is called from the GSAP timeline. Additionally, willChange is set to "auto"
+ *   after hiding, gracefully releasing the GPU compositor layer.
  *
  * WHAT FINALLY WORKS:
- *   All three causes fixed together:
+ *   All four causes fixed together:
  *   1. wrapper gets background:#000 (Cause 1)
  *   2. visibility:hidden instead of display:none (Cause 2)
  *   3. wrapper fades opacity 1→0 after curtain exits instead of instant hide (Cause 3)
+ *   4. Preloader stays in DOM — React never unmounts it (Cause 4)
  * ═══════════════════════════════════════════════════════════════════════════
  */
 
-export function Preloader({ onComplete }: { onComplete: () => void }) {
+/**
+ * Self-contained preloader. Decides internally whether to animate.
+ *
+ * IMPORTANT: This component must be rendered unconditionally (no `show &&`)
+ * and must never be unmounted. See CAUSE 4 above. App.tsx renders it once
+ * and it stays in the DOM tree for the lifetime of the page.
+ */
+export function Preloader() {
   const wrapRef          = useRef<HTMLDivElement>(null);
   const curtainRef       = useRef<HTMLDivElement>(null);
   const logoRef          = useRef<HTMLImageElement>(null);
@@ -98,8 +79,42 @@ export function Preloader({ onComplete }: { onComplete: () => void }) {
   const counterRef       = useRef<HTMLSpanElement>(null);
   const contentRef       = useRef<HTMLDivElement>(null);
 
+  /**
+   * shouldAnimate — computed once on mount, never changes.
+   * true  = run the full loading animation (first visit / hard reload)
+   * false = skip immediately (return visit / ?nopreload param)
+   */
+  const [shouldAnimate] = useState<boolean>(() => {
+    try {
+      if (
+        typeof window !== "undefined" &&
+        new URLSearchParams(window.location.search).has("nopreload")
+      ) {
+        return false;
+      }
+      const navEntry = performance.getEntriesByType(
+        "navigation"
+      )[0] as PerformanceNavigationTiming | undefined;
+      if (navEntry?.type === "reload") {
+        sessionStorage.removeItem(SESSION_KEY);
+        return true;
+      }
+      return !sessionStorage.getItem(SESSION_KEY);
+    } catch {
+      return false;
+    }
+  });
+
   useEffect(() => {
-    const wrap          = wrapRef.current;
+    const wrap = wrapRef.current;
+    if (!wrap) return;
+
+    if (!shouldAnimate) {
+      // Return visit / nopreload — wrapper is already visibility:hidden from
+      // the JSX initial style below. Nothing to do.
+      return;
+    }
+
     const curtain       = curtainRef.current;
     const logo          = logoRef.current;
     const wordmark      = wordmarkRef.current;
@@ -117,19 +132,12 @@ export function Preloader({ onComplete }: { onComplete: () => void }) {
     gsap.set(progress,      { scaleX: 0, transformOrigin: "left center" });
     gsap.set(counter,       { opacity: 0 });
     gsap.set(curtain,       { x: "0%" });
-    // wrapper starts fully opaque (black) — see FIX for Cause 1 above
+    // Wrapper starts fully opaque (black) — see FIX for Cause 1 above
     gsap.set(wrap,          { opacity: 1 });
 
     const obj = { val: 0 };
 
-    const tl = gsap.timeline({
-      /*
-       * onComplete fires AFTER the full exit fade (t≈4.35), so React never
-       * unmounts the preloader while the fade-out is mid-progress.
-       * If we fired here we'd set show=false and React would remove the DOM
-       * before the opacity:0 animation finished, causing a jump.
-       */
-    });
+    const tl = gsap.timeline();
 
     tl
       // ── Phase 1: entrance ────────────────────────────────────────────
@@ -154,46 +162,50 @@ export function Preloader({ onComplete }: { onComplete: () => void }) {
       // ── Phase 3: content fade-out ─────────────────────────────────────
       .to(content, { opacity: 0, duration: 0.32, ease: "power2.in" }, 1.45)
 
-      // ── Phase 4: curtain wipes left
-      //    FIX (Cause 1): because wrapRef now has background:#000, the area
-      //    vacated by the sliding curtain shows pure black — not the browser's
-      //    raw compositing surface or the underlying page content.
+      // ── Phase 4: curtain wipes left ───────────────────────────────────
+      //    Because wrapRef has background:#000, the area vacated by the
+      //    sliding curtain shows pure black (not the browser canvas or page).
       .to(curtain, { x: "-100%", duration: 0.52, ease: "expo.inOut" }, 1.68)
 
-      // ── Phase 5: wrapper cross-fades to transparent (FIX for Cause 3)
-      //    At t=2.20 the curtain has fully exited. The wrapper (background:#000)
-      //    now covers the entire viewport. We fade it opacity 1→0 over 0.28s,
-      //    cross-fading from black into the main page (which is also dark).
-      //    By the time this fade completes the page's first dark frame has been
-      //    painted, so no white is ever exposed during the transition.
-      .to(wrap, { opacity: 0, duration: 0.28, ease: "power2.inOut" }, 2.20)
+      // ── Phase 5: wrapper cross-fades from black to transparent ────────
+      //    Extended to 0.42s (was 0.28s) so the browser has more time to
+      //    composite the dark content below before the overlay becomes fully
+      //    transparent. Starts at t=2.20 (curtain fully exited).
+      .to(wrap, { opacity: 0, duration: 0.42, ease: "power2.inOut" }, 2.20)
 
-      // ── Phase 6: hide without display:none (FIX for Cause 2)
-      //    visibility:hidden keeps the element in the layout tree — no reflow,
-      //    no full GPU repaint, no white frame. pointer-events are already
-      //    none on this element so interaction is unaffected.
+      // ── Phase 6: hide and release GPU layer (FIX for Cause 4) ─────────
+      //    Called 80ms AFTER the fade completes (2.20 + 0.42 + 0.08 = 2.70).
+      //    The extra 80ms (~5 frames at 60fps) gives the browser time to
+      //    paint the final opacity:0 frame and fully composite the dark
+      //    content below BEFORE we do any DOM mutations.
+      //
+      //    CRITICAL: we do NOT call any React state setter here. The
+      //    Preloader stays in the DOM indefinitely. Calling setShow(false)
+      //    would unmount this element and trigger the GPU layer recomposite
+      //    flash described in CAUSE 4 above.
+      //
+      //    willChange is set to "auto" to gracefully release the GPU
+      //    compositor layer now that animation is complete.
       .call(() => {
         sessionStorage.setItem(SESSION_KEY, "1");
         if (wrap) {
+          wrap.style.willChange = "auto";
           wrap.style.visibility = "hidden";
-          // Belt-and-suspenders: also clear pointer-events (already set but
-          // re-affirm after GSAP may have touched the style object)
           wrap.style.pointerEvents = "none";
         }
-        onComplete();
-      }, [], 2.48);
+      }, [], 2.70);
 
     return () => { tl.kill(); };
-  }, [onComplete]);
+  }, [shouldAnimate]);
 
   return (
     /*
-     * FIX (Cause 1): background:#000 added here.
-     * This is the key change — the wrapper itself is now opaque black so
-     * the browser's raw canvas is never exposed as the curtain wipes away.
-     * overflow:hidden clips the sliding curtain correctly. The wrapper's
-     * black background becomes visible in the area the curtain has vacated,
-     * then fades to reveal the main page (Phase 5 above).
+     * FIX (Cause 1 + Cause 4):
+     * - background:#000 ensures the wrapper's black surface is always visible
+     *   as the curtain slides away (Cause 1).
+     * - Initial visibility/opacity depend on shouldAnimate:
+     *   • shouldAnimate=true  → visible + opaque (GSAP controls from here)
+     *   • shouldAnimate=false → already hidden, no 1-frame black flash
      */
     <div
       ref={wrapRef}
@@ -203,8 +215,10 @@ export function Preloader({ onComplete }: { onComplete: () => void }) {
         zIndex: 99999,
         pointerEvents: "none",
         overflow: "hidden",
-        background: "#000",          /* ← was missing; caused Cause 1 flash */
-        willChange: "opacity",       /* hint GPU to keep this on its own layer */
+        background: "#000",
+        willChange: "opacity",
+        opacity: shouldAnimate ? 1 : 0,
+        visibility: shouldAnimate ? "visible" : "hidden",
       }}
     >
       <div
@@ -319,32 +333,11 @@ export function Preloader({ onComplete }: { onComplete: () => void }) {
   );
 }
 
+/**
+ * @deprecated No longer needed. The Preloader component is self-contained
+ * and manages its own show/hide state internally. Kept for import compatibility
+ * in case any external code references it.
+ */
 export function usePreloader() {
-  const [show, setShow] = useState(() => {
-    try {
-      // `?nopreload=1` lets developers (and the workspace preview) bypass the
-      // 4-second intro animation when iterating on the page below it.
-      if (
-        typeof window !== "undefined" &&
-        new URLSearchParams(window.location.search).has("nopreload")
-      ) {
-        return false;
-      }
-      // Always show the preloader on a hard reload (navigation type "reload")
-      // so the dark curtain masks any flash of unstyled content.
-      const navEntry = performance.getEntriesByType(
-        "navigation"
-      )[0] as PerformanceNavigationTiming | undefined;
-      if (navEntry?.type === "reload") {
-        sessionStorage.removeItem(SESSION_KEY);
-        return true;
-      }
-      return !sessionStorage.getItem(SESSION_KEY);
-    } catch {
-      return false;
-    }
-  });
-
-  const onComplete = () => setShow(false);
-  return { show, onComplete };
+  return {} as Record<string, never>;
 }
