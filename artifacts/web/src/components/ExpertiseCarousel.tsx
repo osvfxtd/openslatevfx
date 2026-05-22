@@ -816,24 +816,33 @@ export function ExpertiseCarousel() {
                       });
                       return (
                         <div className="absolute inset-0 overflow-hidden pointer-events-none">
-                          <iframe
-                            src={gumletSrc}
-                            referrerPolicy="origin"
-                            allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture; fullscreen"
-                            onLoad={() => markIframeLoaded(i)}
-                            style={{
-                              position: "absolute",
-                              top: "50%",
-                              left: "50%",
-                              transform: "translate(-50%, -50%)",
-                              width: "max(100%, 177.78vh)",
-                              height: "max(100%, 56.25vw)",
-                              border: "none",
-                              pointerEvents: "none",
-                              opacity: iframeVisible.has(i) ? 1 : 0,
-                              transition: "opacity 0.6s ease",
-                            }}
-                          />
+                          {/* 16:9 wrapper that always covers the card — object-fit:cover equivalent for iframes.
+                              Card is 70vw × 74vh (slightly taller than 16:9), so we expand the width
+                              to maintain ratio and clip the sides, avoiding all black bars. */}
+                          <div style={{
+                            position: "absolute",
+                            top: "50%",
+                            left: "50%",
+                            transform: "translate(-50%, -50%)",
+                            width: `max(100%, calc(74vh * 16 / 9))`,
+                            height: `max(100%, calc(${CARD_VW}vw * 9 / 16))`,
+                          }}>
+                            <iframe
+                              src={gumletSrc}
+                              referrerPolicy="origin"
+                              allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture; fullscreen"
+                              onLoad={() => markIframeLoaded(i)}
+                              style={{
+                                width: "100%",
+                                height: "100%",
+                                border: "none",
+                                pointerEvents: "none",
+                                display: "block",
+                                opacity: iframeVisible.has(i) ? 1 : 0,
+                                transition: "opacity 0.6s ease",
+                              }}
+                            />
+                          </div>
                         </div>
                       );
                     })()
