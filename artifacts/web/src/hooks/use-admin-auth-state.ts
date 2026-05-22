@@ -13,11 +13,17 @@ const STORAGE_KEY = 'admin_token';
 const INACTIVITY_TIMEOUT_MS = 30 * 60 * 1000;
 const BASE = ((import.meta.env.VITE_API_URL as string | undefined) ?? "").replace(/\/$/, "");
 
+function decodeJwtPayload(token: string): Record<string, unknown> {
+  const payload = token.split('.')[1];
+  const base64 = payload.replace(/-/g, '+').replace(/_/g, '/');
+  const padded = base64.padEnd(base64.length + (4 - (base64.length % 4)) % 4, '=');
+  return JSON.parse(atob(padded));
+}
+
 function isTokenExpired(token: string): boolean {
   try {
-    const payload = token.split('.')[1];
-    const decoded = JSON.parse(atob(payload));
-    return typeof decoded.exp === 'number' && decoded.exp * 1000 < Date.now();
+    const decoded = decodeJwtPayload(token);
+    return typeof decoded.exp === 'number' && (decoded.exp as number) * 1000 < Date.now();
   } catch {
     return true;
   }
@@ -85,8 +91,8 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
       return;
     }
     try {
-      const payload = JSON.parse(atob(token.split('.')[1]));
-      const msUntilExpiry = payload.exp * 1000 - Date.now();
+      const payload = decodeJwtPayload(token);
+      const msUntilExpiry = (payload.exp as number) * 1000 - Date.now();
       if (msUntilExpiry <= 0) { logout(); return; }
       const timer = setTimeout(logout, msUntilExpiry);
       return () => clearTimeout(timer);
