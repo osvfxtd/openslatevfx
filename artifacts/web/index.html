@@ -38,8 +38,10 @@
     <link rel="preconnect" href="https://i.vimeocdn.com" />
     <link rel="preconnect" href="https://play.gumlet.io" />
     <link rel="preconnect" href="https://cdn.gumlet.com" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- NOTE: fonts.googleapis.com / fonts.gstatic.com preconnects intentionally
+         removed. Fonts are served from @fontsource npm packages (same-origin
+         bundled assets), so the Google Fonts CDN is never contacted. The unused
+         preconnects wasted DNS resolution time on every first load. -->
     <link rel="dns-prefetch" href="https://img.youtube.com" />
     <link rel="dns-prefetch" href="https://www.youtube-nocookie.com" />
 
