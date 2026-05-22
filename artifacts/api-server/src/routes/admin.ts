@@ -105,7 +105,7 @@ function requireAuth(req: Request, res: Response, next: NextFunction): void {
 
   const token = authHeader.slice(7);
   try {
-    jwt.verify(token, effectiveJwtSecret);
+    jwt.verify(token, effectiveJwtSecret, { algorithms: ["HS256"] });
     next();
   } catch {
     res.status(401).json({ error: "Invalid or expired token" });
