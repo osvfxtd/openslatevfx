@@ -8,7 +8,7 @@ import { PageTransitionProvider } from "@/components/PageTransition";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { PageLoader } from "@/components/PageLoader";
 import { SmoothScrollProvider } from "@/components/SmoothScroll";
-import { Preloader, usePreloader } from "@/components/Preloader";
+import { Preloader } from "@/components/Preloader";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
@@ -61,10 +61,14 @@ function Router() {
 }
 
 function AppShell() {
-  const { show, onComplete } = usePreloader();
   return (
     <>
-      {show && <Preloader onComplete={onComplete} />}
+      {/*
+       * Preloader is rendered UNCONDITIONALLY and never unmounted.
+       * See the white-flash fix notes in Preloader.tsx (CAUSE 4) for why.
+       * The component is self-contained and manages its own show/hide state.
+       */}
+      <Preloader />
       <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
         <Router />
       </WouterRouter>
