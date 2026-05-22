@@ -1,7 +1,7 @@
 {
-  "buildCommand": "pnpm install && pnpm --filter @workspace/web run build",
+  "buildCommand": "pnpm install --no-frozen-lockfile && pnpm --filter @workspace/web run build",
   "outputDirectory": "artifacts/web/dist/public",
-  "installCommand": "pnpm install",
+  "installCommand": "pnpm install --no-frozen-lockfile",
   "framework": null,
   "rewrites": [
     { "source": "/((?!assets/).*)", "destination": "/index.html" }
