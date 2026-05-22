@@ -7,7 +7,10 @@ const router: IRouter = Router();
    Anything NOT in this list is blocked by default — this is safer than a blocklist
    where a newly added sensitive key would be public until someone remembers to block it. */
 const PUBLIC_ALLOWED_KEYS = new Set([
-  "showreel_video_url",
+  "showreel_url",
+  "why_video_url",
+  "before_video_url",
+  "after_video_url",
   "hero_video_url",
   "hero_video_poster",
   "site_title",
