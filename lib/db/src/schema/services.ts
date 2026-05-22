@@ -12,6 +12,7 @@ export const servicesTable = pgTable("services", {
   video_url: text("video_url"),
   poster_url: text("poster_url"),
   carousel_tag: text("carousel_tag"),
+  display_order: integer("display_order").notNull().default(0),
   created_at: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
