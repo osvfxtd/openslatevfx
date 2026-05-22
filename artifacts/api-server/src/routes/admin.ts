@@ -487,7 +487,7 @@ router.put("/settings/:key", requireAuth, async (req, res) => {
 });
 
 router.get("/services", requireAuth, async (_req, res) => {
-  const services = await db.select().from(servicesTable).orderBy(servicesTable.id);
+  const services = await db.select().from(servicesTable).orderBy(servicesTable.display_order);
   res.json(services);
 });
 
