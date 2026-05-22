@@ -15,6 +15,10 @@ function readStored(key: string, fallback: boolean): boolean {
 interface MuteContextType {
   musicMuted: boolean;
   toggleMusic: () => void;
+  /** Alias for musicMuted — used by video components */
+  muted: boolean;
+  /** Alias for toggleMusic — used by video components */
+  toggleMute: () => void;
   activeVideoCount: number;
   registerActiveVideo: () => () => void;
 }
@@ -22,6 +26,8 @@ interface MuteContextType {
 const MuteContext = createContext<MuteContextType>({
   musicMuted: true,
   toggleMusic: () => {},
+  muted: true,
+  toggleMute: () => {},
   activeVideoCount: 0,
   registerActiveVideo: () => () => {},
 });
@@ -51,7 +57,7 @@ export function MuteProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <MuteContext.Provider
-      value={{ musicMuted, toggleMusic, activeVideoCount, registerActiveVideo }}
+      value={{ musicMuted, toggleMusic, muted: musicMuted, toggleMute: toggleMusic, activeVideoCount, registerActiveVideo }}
     >
       {children}
     </MuteContext.Provider>
