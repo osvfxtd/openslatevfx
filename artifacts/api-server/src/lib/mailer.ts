@@ -7,7 +7,11 @@ function createTransport() {
   const pass = process.env.GMAIL_APP_PASSWORD;
   if (!user || !pass) throw new Error("GMAIL_USER and GMAIL_APP_PASSWORD env vars are required");
   return nodemailer.createTransport({
-    service: "gmail",
+    host: "smtp.gmail.com",
+    port: 587,
+    secure: false,
+    requireTLS: true,
+    family: 4,
     auth: { user, pass },
   });
 }
