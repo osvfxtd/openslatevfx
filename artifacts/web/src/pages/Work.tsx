@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, memo } from "react";
-import { Link } from "wouter";
+import { Link, useSearch } from "wouter";
 import { useGetProjects, GetProjectsCategory } from "@workspace/api-client-react";
 import { cn } from "@/lib/utils";
 import { Loader2, Play, ArrowUpRight } from "lucide-react";
@@ -197,11 +197,21 @@ export default function Work() {
     canonicalPath: "/work",
   });
 
+  const search = useSearch();
+
   const [activeCategory, setActiveCategory] = useState<string>(() => {
-    const params = new URLSearchParams(window.location.search);
+    const params = new URLSearchParams(search);
     const cat = params.get("category");
     return cat && CATEGORIES.some((c) => c.value === cat) ? cat : "all";
   });
+
+  useEffect(() => {
+    const params = new URLSearchParams(search);
+    const cat = params.get("category");
+    const newCat = cat && CATEGORIES.some((c) => c.value === cat) ? cat : "all";
+    setActiveCategory(newCat);
+  }, [search]);
+
   const gridRef = useRef<HTMLDivElement>(null);
 
   const { data, isLoading } = useGetProjects({
@@ -211,6 +221,16 @@ export default function Work() {
         ? (activeCategory as GetProjectsCategory)
         : undefined,
   });
+
+  const { data: allData } = useGetProjects({ limit: 100 });
+  const categoriesWithProjects = new Set(allData?.data?.map((p) => p.category) ?? []);
+  const OPTIONAL_CATEGORIES = new Set(["ai", "unreal"]);
+  const visibleCategories = CATEGORIES.filter(
+    (cat) =>
+      cat.value === "all" ||
+      !OPTIONAL_CATEGORIES.has(cat.value) ||
+      categoriesWithProjects.has(cat.value)
+  );
 
   useEffect(() => {
     if (!data?.data?.length || !gridRef.current) return;
@@ -278,7 +298,7 @@ export default function Work() {
 
         {/* Category filters */}
         <div className="flex flex-wrap justify-center gap-2">
-          {CATEGORIES.map((cat) => (
+          {visibleCategories.map((cat) => (
             <button
               key={cat.value}
               onClick={() => setActiveCategory(cat.value)}
