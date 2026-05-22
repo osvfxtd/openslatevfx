@@ -50,7 +50,19 @@ const applySchema = z.object({
   notice_period: z.string().max(100).optional(),
 });
 
-router.post("/:id/apply", applyLimiter, upload.single("resume"), async (req, res) => {
+router.post("/:id/apply", applyLimiter, (req, res, next) => {
+  upload.single("resume")(req, res, (err) => {
+    if (err) {
+      if (err.code === "LIMIT_FILE_SIZE") {
+        res.status(400).json({ error: "Resume file is too large. Maximum size is 10 MB." });
+        return;
+      }
+      res.status(400).json({ error: err.message ?? "Invalid file upload." });
+      return;
+    }
+    next();
+  });
+}, async (req, res) => {
   const jobId = parseInt(String(req.params.id), 10);
   if (isNaN(jobId)) {
     res.status(400).json({ error: "Invalid job ID" });
