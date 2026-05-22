@@ -2,7 +2,7 @@ import { useLocation } from "wouter";
 import { useState, useEffect, useRef, lazy, Suspense } from "react";
 import gsap from "gsap";
 import { cn } from "@/lib/utils";
-import { Menu, X, ArrowUp, Facebook, Instagram, Linkedin, Youtube, Mail, MapPin } from "lucide-react";
+import { Menu, X, ArrowUp, Linkedin, Mail, MapPin } from "lucide-react";
 import { MusicToggle } from "./MusicToggle";
 import { BackgroundMusic } from "./BackgroundMusic";
 import { CONTACT_EMAIL } from "@/lib/constants";
@@ -428,11 +428,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
               </h4>
               <ul className="space-y-3">
                 {[
-                  { label: "Instagram", handle: "@openslatevfx", href: "https://www.instagram.com/openslatevfx", icon: <Instagram size={18} /> },
                   { label: "Vimeo", handle: "openslatevfx", href: "https://vimeo.com/openslatevfx", icon: <VimeoIcon size={18} /> },
                   { label: "LinkedIn", handle: "Open Slate VFX", href: "https://www.linkedin.com/company/openslatevfx", icon: <Linkedin size={18} /> },
-                  { label: "YouTube", handle: "@openslate", href: "https://www.youtube.com/@openslate", icon: <Youtube size={18} /> },
-                  { label: "Facebook", handle: "/openslatevfx", href: "https://www.facebook.com/openslatevfx", icon: <Facebook size={18} /> },
                 ].map((s) => (
                   <li key={s.label}>
                     <a
