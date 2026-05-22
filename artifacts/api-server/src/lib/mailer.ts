@@ -1,11 +1,17 @@
-import { Resend } from "resend";
+import nodemailer from "nodemailer";
 import { db, notificationEmailsTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 
-function getResend(): Resend {
-  const key = process.env.RESEND_API_KEY;
-  if (!key) throw new Error("RESEND_API_KEY is not set");
-  return new Resend(key);
+function createTransport() {
+  const user = process.env.GMAIL_USER;
+  const pass = process.env.GMAIL_APP_PASSWORD;
+  if (!user || !pass) {
+    throw new Error("GMAIL_USER and GMAIL_APP_PASSWORD env vars are required");
+  }
+  return nodemailer.createTransport({
+    service: "gmail",
+    auth: { user, pass },
+  });
 }
 
 export interface ContactEmailData {
@@ -51,12 +57,13 @@ async function getActiveRecipients(): Promise<string[]> {
 }
 
 export async function sendContactAlert(data: ContactEmailData): Promise<void> {
-  if (!process.env.RESEND_API_KEY) {
-    console.warn("[mailer] RESEND_API_KEY not set — skipping email.");
+  if (!process.env.GMAIL_USER || !process.env.GMAIL_APP_PASSWORD) {
+    console.warn("[mailer] GMAIL_USER or GMAIL_APP_PASSWORD not set — skipping email.");
     return;
   }
 
   const recipients = await getActiveRecipients();
+  const senderEmail = process.env.GMAIL_USER;
 
   const projectTypeLabel: Record<string, string> = {
     film_tv: "Film & TV",
@@ -114,28 +121,24 @@ export async function sendContactAlert(data: ContactEmailData): Promise<void> {
 </body>
 </html>`;
 
-  const { error } = await getResend().emails.send({
-    from: "Open Slate VFX <onboarding@resend.dev>",
-    to: recipients,
+  await createTransport().sendMail({
+    from: `"Open Slate VFX" <${senderEmail}>`,
+    to: recipients.join(", "),
     subject: `[New Inquiry] ${data.name} — ${projectType}`,
     html,
-    replyTo: data.email,
   });
-
-  if (error) {
-    throw new Error(`Resend error: ${error.message}`);
-  }
 
   console.log(`[mailer] Contact alert sent to [${recipients.join(", ")}] for "${data.name}"`);
 }
 
 export async function sendApplicationAlert(data: ApplicationEmailData): Promise<void> {
-  if (!process.env.RESEND_API_KEY) {
-    console.warn("[mailer] RESEND_API_KEY not set — skipping application email.");
+  if (!process.env.GMAIL_USER || !process.env.GMAIL_APP_PASSWORD) {
+    console.warn("[mailer] GMAIL_USER or GMAIL_APP_PASSWORD not set — skipping application email.");
     return;
   }
 
   const recipients = await getActiveRecipients();
+  const senderEmail = process.env.GMAIL_USER;
 
   const html = `
 <!DOCTYPE html>
@@ -208,17 +211,12 @@ export async function sendApplicationAlert(data: ApplicationEmailData): Promise<
 </body>
 </html>`;
 
-  const { error } = await getResend().emails.send({
-    from: "Open Slate VFX <onboarding@resend.dev>",
-    to: recipients,
+  await createTransport().sendMail({
+    from: `"Open Slate VFX" <${senderEmail}>`,
+    to: recipients.join(", "),
     subject: `[New Application] ${data.name} — ${data.job_title}`,
     html,
-    replyTo: data.email,
   });
-
-  if (error) {
-    throw new Error(`Resend error: ${error.message}`);
-  }
 
   console.log(`[mailer] Application alert sent to [${recipients.join(", ")}] for "${data.name}" → ${data.job_title}`);
 }
