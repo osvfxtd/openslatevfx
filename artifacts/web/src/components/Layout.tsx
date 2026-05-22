@@ -341,9 +341,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
         />
 
         {/* ── Main grid ── */}
-        <div className="relative w-full flex flex-col gap-y-10 xl:flex-row xl:items-start xl:gap-x-6">
+        <div className="relative w-full flex flex-col gap-y-10
+          md:grid md:grid-cols-2 md:gap-x-8 md:gap-y-10
+          lg:grid-cols-[1fr_1.4fr_1fr] lg:gap-x-10 lg:gap-y-10
+          xl:flex xl:flex-row xl:items-start xl:gap-x-6">
           {/* 1. Brand */}
-          <div className="shrink-0 xl:w-[220px]">
+          <div className="shrink-0 xl:w-[220px] md:col-start-1 md:row-start-1 lg:col-start-1 lg:row-start-1">
             <button onClick={() => navigateTo("/")} className="flex items-center gap-3 mb-5 group">
               <span className="relative">
                 <span
@@ -371,7 +374,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </div>
 
           {/* 2. Member of — fills the middle space */}
-          <div className="xl:flex-1 min-w-0">
+          <div className="xl:flex-1 min-w-0 md:col-start-2 md:row-start-1 lg:col-start-2 lg:row-start-1">
             <h4
               className="text-[13px] mb-2 tracking-[0.36em] uppercase text-white/45"
               style={{ fontFamily: "'Poppins', sans-serif", fontWeight: 500 }}
@@ -384,7 +387,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             >
               Certified pipelines · studio partners · secure delivery
             </p>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-3">
+            <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-4 gap-3">
               {[
                 { src: "tpn.png", alt: "Trusted Partner Network" },
                 { src: "paramount.png", alt: "Paramount" },
@@ -412,11 +415,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
             </div>
           </div>
 
-          {/* 3 + 4. Follow & Explore — side-by-side on mobile, normal flex children on xl */}
-          <div className="grid grid-cols-2 gap-x-6 xl:contents">
+          {/* 3 + 4. Follow & Explore — side-by-side on mobile/tablet; dissolve to grid/flex children at lg+ */}
+          <div className="grid grid-cols-2 gap-x-6 md:col-start-1 md:row-start-2 lg:contents xl:contents">
 
             {/* 3. Follow Us */}
-            <div className="shrink-0 xl:w-[170px] xl:ml-[50px]">
+            <div className="shrink-0 xl:w-[170px] xl:ml-[50px] lg:col-start-1 lg:row-start-2">
               <h4
                 className="text-[13px] mb-4 tracking-[0.36em] uppercase text-white/45"
                 style={{ fontFamily: "'Poppins', sans-serif", fontWeight: 500 }}
@@ -455,7 +458,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             </div>
 
             {/* 4. Explore */}
-            <div className="shrink-0 xl:w-[110px] xl:ml-[57px]">
+            <div className="shrink-0 xl:w-[110px] xl:ml-[57px] lg:col-start-2 lg:row-start-2">
               <h4
                 className="text-[13px] mb-4 tracking-[0.36em] uppercase text-white/45"
                 style={{ fontFamily: "'Poppins', sans-serif", fontWeight: 500 }}
@@ -482,7 +485,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </div>
 
           {/* 5. Studio */}
-          <div className="shrink-0 xl:w-[260px] xl:ml-[50px]">
+          <div className="shrink-0 xl:w-[260px] xl:ml-[50px] md:col-start-2 md:row-start-2 lg:col-start-3 lg:row-start-1 lg:row-span-2">
             <h4
               className="text-[13px] mb-4 tracking-[0.36em] uppercase text-white/45"
               style={{ fontFamily: "'Poppins', sans-serif", fontWeight: 500 }}
