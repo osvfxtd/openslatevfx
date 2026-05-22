@@ -332,10 +332,9 @@ export const VideoBackground = forwardRef<
     const iframe = iframeRef.current;
     if (!iframe?.contentWindow) return;
     if (t === "youtube") {
-      iframe.contentWindow.postMessage(
-        JSON.stringify({ event: "command", func: inView ? "playVideo" : "pauseVideo", args: "" }),
-        "https://www.youtube.com",
-      );
+      const msg = JSON.stringify({ event: "command", func: inView ? "playVideo" : "pauseVideo", args: "" });
+      iframe.contentWindow.postMessage(msg, "https://www.youtube-nocookie.com");
+      iframe.contentWindow.postMessage(msg, "https://www.youtube.com");
     } else if (t === "vimeo") {
       iframe.contentWindow.postMessage(
         JSON.stringify({ method: inView ? "play" : "pause" }),
@@ -378,10 +377,9 @@ export const VideoBackground = forwardRef<
     const iframe = iframeRef.current;
     if (!iframe?.contentWindow) return;
     if (type === "youtube") {
-      iframe.contentWindow.postMessage(
-        JSON.stringify({ event: "command", func: muted ? "mute" : "unMute", args: "" }),
-        "https://www.youtube.com",
-      );
+      const muteMsg = JSON.stringify({ event: "command", func: muted ? "mute" : "unMute", args: "" });
+      iframe.contentWindow.postMessage(muteMsg, "https://www.youtube-nocookie.com");
+      iframe.contentWindow.postMessage(muteMsg, "https://www.youtube.com");
     } else if (type === "vimeo") {
       iframe.contentWindow.postMessage(
         JSON.stringify({ method: "setVolume", value: muted ? 0 : 1 }),
