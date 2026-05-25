@@ -66,24 +66,29 @@ function HighlightsDataLines({ text }: { text: string }) {
       n.style.transition =
         "opacity 700ms cubic-bezier(.2,.7,.2,1), transform 700ms cubic-bezier(.2,.7,.2,1), filter 700ms cubic-bezier(.2,.7,.2,1)";
     });
+    const timerIds: ReturnType<typeof window.setTimeout>[] = [];
     const obs = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           if (!entry.isIntersecting) return;
           const target = entry.target as HTMLElement;
           const idx = Number(target.dataset.idx || "0");
-          window.setTimeout(() => {
+          const id = window.setTimeout(() => {
             target.style.opacity = "1";
             target.style.transform = "translateY(0)";
             target.style.filter = "blur(0)";
           }, idx * 90);
+          timerIds.push(id);
           obs.unobserve(target);
         });
       },
       { threshold: 0.18 },
     );
     items.forEach((n) => obs.observe(n));
-    return () => obs.disconnect();
+    return () => {
+      obs.disconnect();
+      timerIds.forEach((id) => window.clearTimeout(id));
+    };
   }, [text]);
 
   if (lines.length === 0) {
