@@ -5,11 +5,6 @@
     "label": "Showreel Video URL"
   },
   {
-    "key": "why_video_url",
-    "value": "https://media.w3.org/2010/05/bunny/movie.mp4",
-    "label": "Why Section Video URL"
-  },
-  {
     "key": "logo_url",
     "value": "/logo.png",
     "label": "Logo Image URL"
