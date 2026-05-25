@@ -20,8 +20,7 @@ import {
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, CartesianGrid,
 } from "recharts";
-
-const BASE = ((import.meta.env.VITE_API_URL as string | undefined) ?? "").replace(/\/$/, "");
+import { API_BASE as BASE } from "@/lib/constants";
 
 // ─── Toast Notification System ────────────────────────────────────────────────
 type ToastType = "success" | "error" | "info";
@@ -482,6 +481,7 @@ function JobFormModal({
 
 function JobsTab({ token, onSessionExpired }: { token: string; onSessionExpired: () => void }) {
   const qc = useQueryClient();
+  const toast = useToast();
   const [showForm, setShowForm] = useState(false);
   const [editJob, setEditJob] = useState<JobOpening | undefined>();
   const [expandedId, setExpandedId] = useState<number | null>(null);
@@ -499,23 +499,33 @@ function JobsTab({ token, onSessionExpired }: { token: string; onSessionExpired:
   });
 
   const toggleActive = async (job: JobOpening) => {
-    const res = await fetch(`${BASE}/api/admin/jobs/${job.id}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ is_active: !job.is_active }),
-    });
-    if (res.status === 401) { onSessionExpired(); return; }
-    qc.invalidateQueries({ queryKey: ["admin-jobs"] });
+    try {
+      const res = await fetch(`${BASE}/api/admin/jobs/${job.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ is_active: !job.is_active }),
+      });
+      if (res.status === 401) { onSessionExpired(); return; }
+      if (!res.ok) throw new Error("Failed to update job");
+      qc.invalidateQueries({ queryKey: ["admin-jobs"] });
+    } catch {
+      toast.error("Failed to update job status. Please try again.");
+    }
   };
 
   const deleteJob = async (job: JobOpening) => {
     if (!confirm(`Delete "${job.title}"? This cannot be undone.`)) return;
-    const res = await fetch(`${BASE}/api/admin/jobs/${job.id}`, {
-      method: "DELETE",
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (res.status === 401) { onSessionExpired(); return; }
-    qc.invalidateQueries({ queryKey: ["admin-jobs"] });
+    try {
+      const res = await fetch(`${BASE}/api/admin/jobs/${job.id}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.status === 401) { onSessionExpired(); return; }
+      if (!res.ok) throw new Error("Failed to delete job");
+      qc.invalidateQueries({ queryKey: ["admin-jobs"] });
+    } catch {
+      toast.error("Failed to delete job opening. Please try again.");
+    }
   };
 
   return (
