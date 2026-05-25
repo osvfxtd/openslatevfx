@@ -89,6 +89,7 @@ function ReelModal({ url, title, onClose }: ReelModalProps) {
       >
         <button
           onClick={handleClose}
+          aria-label="Go back"
           style={{
             display: "flex", alignItems: "center", gap: 8,
             background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.12)",
@@ -107,11 +108,12 @@ function ReelModal({ url, title, onClose }: ReelModalProps) {
         </span>
         <button
           onClick={handleClose}
+          aria-label="Close"
           style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 36, height: 36, background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.10)", borderRadius: "50%", cursor: "pointer", color: "rgba(255,255,255,0.55)", transition: "background 0.2s ease" }}
           onMouseEnter={e => { e.currentTarget.style.background = "rgba(255,255,255,0.12)"; }}
           onMouseLeave={e => { e.currentTarget.style.background = "rgba(255,255,255,0.05)"; }}
         >
-          <X size={14} />
+          <X size={14} aria-hidden="true" />
         </button>
       </div>
       <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", padding: "24px" }}>
@@ -282,6 +284,10 @@ export function ExpertiseCarousel() {
         video.pause();
       }
     });
+    return () => {
+      // Pause all videos on unmount or when the services list changes
+      mediaRefs.current.forEach((video) => { if (video && !video.paused) video.pause(); });
+    };
   }, [services]);
 
   useEffect(() => {
@@ -493,6 +499,8 @@ export function ExpertiseCarousel() {
             {services.map((item, i) => (
               <div
                 key={item.slug}
+                role="button"
+                tabIndex={0}
                 className="group relative overflow-hidden cursor-pointer"
                 style={{
                   height: "clamp(310px, 82vw, 390px)",
@@ -501,6 +509,8 @@ export function ExpertiseCarousel() {
                   boxShadow: "0 12px 40px rgba(0,0,0,0.7), 0 2px 6px rgba(0,0,0,0.5)",
                 }}
                 onClick={() => navigateTo(`/work?category=${item.slug.replace(/-/g, "_")}`)}
+                onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); navigateTo(`/work?category=${item.slug.replace(/-/g, "_")}`); } }}
+                aria-label={`View ${item.title} projects`}
               >
                 {/* Full-card background — static poster image on mobile (more reliable than iframe video) */}
                 <div className="absolute inset-0 bg-[#0a0a0a]">
