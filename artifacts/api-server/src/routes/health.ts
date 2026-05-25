@@ -1,34 +1,29 @@
 import { Router, type IRouter } from "express";
 import { HealthCheckResponse } from "@workspace/api-zod";
-import { sendContactAlert } from "../lib/mailer.js";
+import { db } from "@workspace/db";
+import { sql } from "drizzle-orm";
 
 const router: IRouter = Router();
 
-router.get("/healthz", (_req, res) => {
-  const data = HealthCheckResponse.parse({ status: "ok" });
-  res.json(data);
-});
-
-router.get("/health", (_req, res) => {
-  const data = HealthCheckResponse.parse({ status: "ok" });
-  res.json(data);
-});
-
-router.get("/health/email-test", async (_req, res) => {
+async function dbPing(): Promise<boolean> {
   try {
-    await sendContactAlert({
-      name: "Email Test",
-      email: "test@example.com",
-      mobile: "+91 9999999999",
-      company: "Test",
-      project_type: "film_tv",
-      message: "This is a test email from the health check endpoint.",
-    });
-    res.json({ status: "ok", message: "Email sent successfully — check your inbox." });
-  } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    res.status(500).json({ status: "error", message });
+    await db.execute(sql`SELECT 1`);
+    return true;
+  } catch {
+    return false;
   }
+}
+
+router.get("/healthz", async (_req, res) => {
+  const dbOk = await dbPing();
+  const data = HealthCheckResponse.parse({ status: dbOk ? "ok" : "degraded" });
+  res.status(dbOk ? 200 : 503).json(data);
+});
+
+router.get("/health", async (_req, res) => {
+  const dbOk = await dbPing();
+  const data = HealthCheckResponse.parse({ status: dbOk ? "ok" : "degraded" });
+  res.status(dbOk ? 200 : 503).json(data);
 });
 
 export default router;
