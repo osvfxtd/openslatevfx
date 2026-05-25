@@ -541,8 +541,6 @@ export function VideoPlayer({ src, poster, className = "absolute inset-0 w-full 
     return release;
   }, [src, inView, registerActiveVideo]);
 
-  const handleIframeLoad = useCallback(() => {}, []);
-
   if (!src) return null;
   const type = getVideoType(src);
   const shouldMount = hasMounted || inView;
@@ -579,7 +577,6 @@ export function VideoPlayer({ src, poster, className = "absolute inset-0 w-full 
             allow={iframe?.allow}
             referrerPolicy={iframe?.referrerPolicy}
             allowFullScreen
-            onLoad={handleIframeLoad}
           />
         )}
       </div>
