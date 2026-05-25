@@ -163,14 +163,30 @@ export function ShowreelModal({
     return () => window.removeEventListener("keydown", handleKey);
   }, [isOpen, onClose]);
 
+  const iframeLoadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  /* Clear the load timer on unmount so it doesn't fire on a stale ref */
+  useEffect(() => {
+    return () => {
+      if (iframeLoadTimerRef.current) clearTimeout(iframeLoadTimerRef.current);
+    };
+  }, []);
+
   /* After iframe loads, immediately unmute if modalMuted is false */
   const handleIframeLoad = useCallback(() => {
-    setTimeout(() => sendMuteCommand(modalMuted), 400);
+    if (iframeLoadTimerRef.current) clearTimeout(iframeLoadTimerRef.current);
+    iframeLoadTimerRef.current = setTimeout(() => {
+      iframeLoadTimerRef.current = null;
+      sendMuteCommand(modalMuted);
+    }, 400);
   }, [modalMuted, sendMuteCommand]);
 
   return (
     <div
       ref={overlayRef}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Showreel video player"
       onClick={(e) => e.target === overlayRef.current && onClose()}
       style={{
         display: "none",
