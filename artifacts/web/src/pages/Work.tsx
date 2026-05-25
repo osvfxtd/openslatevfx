@@ -2,7 +2,7 @@ import { useState, useRef, useEffect, memo } from "react";
 import { Link, useSearch } from "wouter";
 import { useGetProjects, GetProjectsCategory } from "@workspace/api-client-react";
 import { cn } from "@/lib/utils";
-import { Loader2, Play, ArrowUpRight } from "lucide-react";
+import { Loader2, Play, ArrowUpRight, Sparkles, X } from "lucide-react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { TextReveal } from "@/components/TextReveal";
@@ -232,6 +232,22 @@ export default function Work() {
       categoriesWithProjects.has(cat.value)
   );
 
+  const [comingSoonBanner, setComingSoonBanner] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isLoading && activeCategory !== "all" && data?.data?.length === 0) {
+      const label = CATEGORIES.find((c) => c.value === activeCategory)?.label ?? activeCategory;
+      setComingSoonBanner(label);
+      setActiveCategory("all");
+    }
+  }, [isLoading, data?.data?.length, activeCategory]);
+
+  useEffect(() => {
+    if (!comingSoonBanner) return;
+    const timer = setTimeout(() => setComingSoonBanner(null), 8000);
+    return () => clearTimeout(timer);
+  }, [comingSoonBanner]);
+
   useEffect(() => {
     if (!data?.data?.length || !gridRef.current) return;
 
@@ -316,14 +332,52 @@ export default function Work() {
         </div>
       </div>
 
+      {/* Coming-soon banner */}
+      {comingSoonBanner && (
+        <div
+          className="mx-6 sm:mx-10 max-w-3xl lg:mx-auto mb-8 flex items-start gap-4 px-5 py-4 rounded-2xl"
+          style={{
+            background: "rgba(255,255,255,0.04)",
+            border: "1px solid rgba(255,255,255,0.12)",
+            backdropFilter: "blur(12px)",
+            WebkitBackdropFilter: "blur(12px)",
+          }}
+        >
+          <span
+            className="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center mt-0.5"
+            style={{ background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.14)" }}
+          >
+            <Sparkles className="w-4 h-4 text-primary" />
+          </span>
+          <div className="flex-1 min-w-0">
+            <p
+              className="text-sm font-medium mb-0.5"
+              style={{ color: "rgba(255,255,255,0.90)", fontFamily: "'Poppins', sans-serif", letterSpacing: "0.02em" }}
+            >
+              {comingSoonBanner} — Coming Soon
+            </p>
+            <p
+              className="text-xs"
+              style={{ color: "rgba(255,255,255,0.42)", fontFamily: "'Poppins', sans-serif", lineHeight: 1.7 }}
+            >
+              We're currently working on exciting projects in this category. Stay tuned — something incredible is on its way.
+            </p>
+          </div>
+          <button
+            onClick={() => setComingSoonBanner(null)}
+            className="flex-shrink-0 w-7 h-7 flex items-center justify-center rounded-full transition-colors duration-200 hover:bg-white/10 mt-0.5"
+            style={{ color: "rgba(255,255,255,0.35)" }}
+            aria-label="Dismiss"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
       {/* Grid */}
       {isLoading ? (
         <div className="h-64 flex items-center justify-center">
           <Loader2 className="w-8 h-8 text-primary animate-spin" />
-        </div>
-      ) : projects.length === 0 ? (
-        <div className="py-24 text-center text-muted-foreground border border-dashed border-white/15 rounded-xl mx-6 sm:mx-10 max-w-7xl lg:mx-auto">
-          No projects found for this category.
         </div>
       ) : (
         <div
