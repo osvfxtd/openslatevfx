@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-
-const BASE = ((import.meta.env.VITE_API_URL as string | undefined) ?? "").replace(/\/$/, "");
+import { API_BASE } from "@/lib/constants";
 
 export type SiteSettings = Record<string, string>;
 
@@ -27,7 +26,7 @@ function useJson<T>(path: string, defaultValue: T): T {
   const { data } = useQuery<T>({
     queryKey: ["site-data", path],
     queryFn: async () => {
-      const r = await fetch(`${BASE}${path}`);
+      const r = await fetch(`${API_BASE}${path}`);
       if (!r.ok) throw new Error(`Request failed: ${r.status}`);
       return (await r.json()) as T;
     },
