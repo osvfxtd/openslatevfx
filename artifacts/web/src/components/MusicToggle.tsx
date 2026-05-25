@@ -17,6 +17,7 @@ export function MusicToggle() {
       onFocus={() => setHovered(true)}
       onBlur={() => setHovered(false)}
       aria-label={musicMuted ? "Play background music" : "Mute background music"}
+      aria-pressed={on}
       style={{
         position: "fixed",
         bottom: 28,
