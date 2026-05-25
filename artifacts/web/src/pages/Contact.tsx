@@ -13,9 +13,7 @@ import { Loader2, CheckCircle2 } from "lucide-react";
 import { TextReveal } from "@/components/TextReveal";
 import { useSEO } from "@/hooks/useSEO";
 import { useParallax } from "@/hooks/useParallax";
-import { CONTACT_EMAIL } from "@/lib/constants";
-
-const BASE = ((import.meta.env.VITE_API_URL as string | undefined) ?? "").replace(/\/$/, "");
+import { CONTACT_EMAIL, API_BASE } from "@/lib/constants";
 
 const contactSchema = z.object({
   name: z.string().min(2, "Name is required"),
@@ -74,7 +72,7 @@ export default function Contact() {
     setErrorMessage(null);
     const controller = new AbortController();
     try {
-      const res = await fetch(`${BASE}/api/contact`, {
+      const res = await fetch(`${API_BASE}/api/contact`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
