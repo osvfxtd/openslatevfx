@@ -516,7 +516,7 @@ export default function ProjectDetail() {
               />
               {/* Fullscreen button — opens a clean player-only landscape fullscreen */}
               <button
-                onClick={() => openMobileLandscapeVideo(project.video_url!)}
+                onClick={() => project.video_url && openMobileLandscapeVideo(project.video_url)}
                 className="absolute bottom-3 right-3 z-20 flex items-center gap-1.5 rounded-full"
                 style={{
                   padding: "7px 13px",
@@ -718,7 +718,7 @@ export default function ProjectDetail() {
                   className="absolute inset-0 w-full h-full object-cover"
                 />
                 <button
-                  onClick={() => openMobileLandscapeVideo(project.video_url!)}
+                  onClick={() => project.video_url && openMobileLandscapeVideo(project.video_url)}
                   className="absolute bottom-3 right-3 z-20 flex items-center gap-1.5 rounded-full"
                   style={{
                     padding: "7px 13px",
