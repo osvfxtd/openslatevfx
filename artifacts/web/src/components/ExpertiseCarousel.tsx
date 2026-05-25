@@ -641,7 +641,7 @@ export function ExpertiseCarousel() {
       <div
         ref={pinRef}
         className="relative w-full overflow-hidden"
-        style={{ height: "100vh", backgroundColor: "#030303" }}
+        style={{ height: "100vh", backgroundColor: "transparent" }}
       >
         <div className="absolute inset-0 pointer-events-none z-0" style={{ background: "transparent" }} />
 
