@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -51,6 +51,8 @@ export default function Contact() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const formOpenedAt = useRef<number>(Date.now());
 
+  const trapRef = useRef<HTMLInputElement>(null);
+
   const { register, handleSubmit, formState: { errors }, reset, control } = useForm<ContactFormValues>({
     resolver: zodResolver(contactSchema),
   });
@@ -59,10 +61,9 @@ export default function Contact() {
     if (!submitted) formOpenedAt.current = Date.now();
   }, [submitted]);
 
-  const onSubmit = async (data: ContactFormValues) => {
+  const onSubmit = useCallback(async (data: ContactFormValues) => {
     // Honeypot — silent discard if bot filled the hidden field
-    const trap = (document.getElementById("_contact_trap") as HTMLInputElement)?.value;
-    if (trap) { setSubmitted(true); reset(); return; }
+    if (trapRef.current?.value) { setSubmitted(true); reset(); return; }
 
     // Time check — bots submit in milliseconds, humans take seconds
     if (Date.now() - formOpenedAt.current < 3000) {
@@ -71,11 +72,13 @@ export default function Contact() {
 
     setIsPending(true);
     setErrorMessage(null);
+    const controller = new AbortController();
     try {
       const res = await fetch(`${BASE}/api/contact`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
+        signal: controller.signal,
       });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
@@ -84,11 +87,12 @@ export default function Contact() {
       setSubmitted(true);
       reset();
     } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
       setErrorMessage(err instanceof Error ? err.message : "Failed to send message. Please try again.");
     } finally {
       setIsPending(false);
     }
-  };
+  }, [reset]);
 
   return (
     <div className="pt-20 md:pt-32 pb-12 md:pb-24 px-4 sm:px-8 max-w-7xl mx-auto">
@@ -137,7 +141,7 @@ export default function Contact() {
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
               {/* Honeypot — completely hidden, never seen by real users */}
               <input
-                id="_contact_trap"
+                ref={trapRef}
                 type="text"
                 name="_trap"
                 tabIndex={-1}
