@@ -13,32 +13,32 @@
     "title": "Generative AI",
     "description": "We sit at the frontier of machine-learning and creativity — deploying neural rendering, diffusion pipelines and generative tools to accelerate production and unlock impossibilities.",
     "video_url": "https://play.gumlet.io/embed/69f8308c609709b32f9b5c5b",
-    "carousel_tag": "03 — ML · NeRF · Diffusion",
+    "carousel_tag": "02 — ML · NeRF · Diffusion",
     "display_order": 2
   },
   {
-    "slug": "production-post",
+    "slug": "web-series",
     "title": "Web Series",
     "description": "End-to-end production and post services including editorial, colour grading, audio, and delivery — ensuring your project reaches audiences in perfect condition across all platforms.",
-    "video_url": "https://media.w3.org/2010/05/video/movie_300.mp4",
+    "video_url": "https://play.gumlet.io/embed/6a016cb0347cfac89d94078b",
     "poster_url": "/images/web-series.png",
-    "carousel_tag": "05 — Series · Post · Grade",
+    "carousel_tag": "03 — Series · Post · Grade",
     "display_order": 3
   },
   {
     "slug": "advertising",
     "title": "Advertising & Brand",
     "description": "Campaigns that stop the scroll and define brands. We craft high-impact commercial visual effects and motion design that speak the language of luxury and performance.",
-    "video_url": "https://media.w3.org/2010/05/video/movie_300.mp4",
-    "carousel_tag": "02 — Motion · CG · Brand",
+    "video_url": "https://play.gumlet.io/embed/6a016cb0d4e28d9d1cba61e0",
+    "carousel_tag": "04 — Motion · CG · Brand",
     "display_order": 4
   },
   {
     "slug": "unreal",
     "title": "Unreal Previz & Post Viz",
     "description": "Real-time world-building on LED volumes. We design virtual production environments and interactive experiences that collapse the boundary between physical and digital.",
-    "video_url": "https://media.w3.org/2010/05/bunny/trailer.mp4",
-    "carousel_tag": "04 — Previz · Post Viz · Real-time",
+    "video_url": "https://play.gumlet.io/embed/6a016c2a37b9faaace11ae22",
+    "carousel_tag": "05 — Previz · Post Viz · Real-time",
     "display_order": 5
   }
 ]
