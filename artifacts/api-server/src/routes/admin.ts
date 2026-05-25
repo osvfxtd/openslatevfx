@@ -29,6 +29,9 @@ if (process.env.NODE_ENV === "production") {
 // In production: JWT_SECRET is guaranteed to be set by the check above.
 const effectiveJwtSecret = JWT_SECRET ?? crypto.randomUUID();
 const effectiveAdminPassword = ADMIN_PASSWORD ?? "";
+if (process.env.NODE_ENV !== "production" && !ADMIN_PASSWORD) {
+  console.warn("⚠  ADMIN_PASSWORD not set — login with an empty password is possible in development. Always set ADMIN_PASSWORD before deploying.");
+}
 
 const ADMIN_PW_SETTING_KEY = "admin_password_hash";
 
@@ -119,7 +122,16 @@ function sanitizeFilename(name: string): string {
   return name.replace(/[^a-zA-Z0-9._\-]/g, "_").slice(0, 200);
 }
 
-router.get("/verify", requireAuth, (_req, res) => {
+
+const verifyLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many verification requests. Please try again later." },
+});
+
+router.get("/verify", verifyLimiter, requireAuth, (_req, res) => {
   res.json({ ok: true });
 });
 
@@ -587,8 +599,8 @@ router.post("/projects", requireAuth, async (req, res) => {
   try {
     const [project] = await db.insert(projectsTable).values(data).returning();
     res.status(201).json(project);
-  } catch (err: any) {
-    if (err?.code === "23505") {
+  } catch (err: unknown) {
+    if ((err as { code?: string })?.code === "23505") {
       res.status(409).json({ error: "A project with this slug already exists" });
     } else {
       res.status(500).json({ error: "Failed to create project" });
@@ -610,8 +622,8 @@ router.put("/projects/:id", requireAuth, async (req, res) => {
     const [project] = await db.update(projectsTable).set(data).where(eq(projectsTable.id, id)).returning();
     if (!project) { res.status(404).json({ error: "Project not found" }); return; }
     res.json(project);
-  } catch (err: any) {
-    if (err?.code === "23505") {
+  } catch (err: unknown) {
+    if ((err as { code?: string })?.code === "23505") {
       res.status(409).json({ error: "A project with this slug already exists" });
     } else {
       res.status(500).json({ error: "Failed to update project" });
@@ -648,8 +660,8 @@ router.post("/notification-emails", requireAuth, async (req, res) => {
   try {
     const [row] = await db.insert(notificationEmailsTable).values(parsed.data).returning();
     res.status(201).json(row);
-  } catch (err: any) {
-    if (err?.code === "23505") {
+  } catch (err: unknown) {
+    if ((err as { code?: string })?.code === "23505") {
       res.status(409).json({ error: "This email address is already in the list." });
     } else {
       res.status(500).json({ error: "Failed to add email" });
