@@ -19,7 +19,11 @@ const PRODUCTION_ORIGIN = "https://openslatevfx.com";
 
 const resolveOrigins = (): string[] | boolean => {
   if (process.env.ALLOWED_ORIGINS === "*") {
-    return true; // allow all origins
+    if (process.env.NODE_ENV === "production") {
+      console.warn("⚠  ALLOWED_ORIGINS=* is not allowed in production. Falling back to default allowlist.");
+      return [PRODUCTION_ORIGIN, `https://www.openslatevfx.com`];
+    }
+    return true; // allow all origins in dev only
   }
   if (process.env.ALLOWED_ORIGINS) {
     return process.env.ALLOWED_ORIGINS.split(",").map((o) => o.trim()).filter(Boolean);
