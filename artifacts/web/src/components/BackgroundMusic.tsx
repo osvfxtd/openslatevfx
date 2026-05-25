@@ -87,6 +87,12 @@ export function BackgroundMusic() {
         window.clearTimeout(debounceRef.current);
         debounceRef.current = null;
       }
+      // Also cancel any in-progress fade interval so it doesn't keep running
+      // after unmount or after shouldPlay changes rapidly.
+      if (fadeRef.current) {
+        window.clearInterval(fadeRef.current);
+        fadeRef.current = null;
+      }
     };
   }, [shouldPlay]);
 
