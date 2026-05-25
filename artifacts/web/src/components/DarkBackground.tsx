@@ -373,6 +373,7 @@ export function DarkBackground() {
     const tick = (now: number) => {
       raf = requestAnimationFrame(tick);
 
+      try {
       const dtMs = Math.min(50, now - last);
       last = now;
       const dt = dtMs / 1000;
@@ -456,6 +457,15 @@ export function DarkBackground() {
       if (!firstFrameDone) {
         firstFrameDone = true;
         mount.style.opacity = "1";
+      }
+      } catch {
+        // A runtime Three.js error in the animation loop — cancel the RAF and
+        // clean up so the page continues to function with a plain dark background.
+        cancelAnimationFrame(raf);
+        try { renderer.dispose(); } catch { /* ignore */ }
+        if (renderer.domElement.parentNode) {
+          renderer.domElement.parentNode.removeChild(renderer.domElement);
+        }
       }
     };
 
