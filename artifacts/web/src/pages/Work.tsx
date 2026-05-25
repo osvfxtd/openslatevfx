@@ -2,7 +2,7 @@ import { useState, useRef, useEffect, memo } from "react";
 import { Link, useSearch } from "wouter";
 import { useGetProjects, GetProjectsCategory } from "@workspace/api-client-react";
 import { cn } from "@/lib/utils";
-import { Loader2, Play, ArrowUpRight, Sparkles, X } from "lucide-react";
+import { Loader2, Play, ArrowUpRight, Sparkles, X, Film } from "lucide-react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { TextReveal } from "@/components/TextReveal";
@@ -10,7 +10,6 @@ import { TiltCard } from "@/components/TiltCard";
 import { getVideoType, getYouTubeId, getVimeoId, getGumletId, getGumletThumbnail } from "@/components/VideoEmbed";
 import { useSEO } from "@/hooks/useSEO";
 
-gsap.registerPlugin(ScrollTrigger);
 
 function getCardThumbnail(url: string | null | undefined): string | null {
   if (!url) return null;
@@ -378,6 +377,16 @@ export default function Work() {
       {isLoading ? (
         <div className="h-64 flex items-center justify-center">
           <Loader2 className="w-8 h-8 text-primary animate-spin" />
+        </div>
+      ) : projects.length === 0 ? (
+        <div className="h-64 flex flex-col items-center justify-center gap-4 text-center px-6">
+          <Film className="w-10 h-10 text-white/20" />
+          <p
+            className="text-white/40"
+            style={{ fontFamily: "'Poppins', sans-serif", fontSize: "15px" }}
+          >
+            No projects found in this category yet.
+          </p>
         </div>
       ) : (
         <div
