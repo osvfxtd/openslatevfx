@@ -10,17 +10,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PhoneInput } from "@/components/ui/phone-input";
-import { JOBS_EMAIL } from "@/lib/constants";
+import { JOBS_EMAIL, API_BASE } from "@/lib/constants";
 import { useQuery } from "@tanstack/react-query";
 import type { JobOpening } from "@/lib/types";
-
-const BASE = ((import.meta.env.VITE_API_URL as string | undefined) ?? "").replace(/\/$/, "");
 
 function useJobs() {
   return useQuery<JobOpening[]>({
     queryKey: ["careers"],
     queryFn: async () => {
-      const res = await fetch(`${BASE}/api/careers`);
+      const res = await fetch(`${API_BASE}/api/careers`);
       if (!res.ok) throw new Error("Failed to fetch jobs");
       return res.json();
     },
@@ -71,7 +69,7 @@ function ApplyModal({ job, onClose }: { job: JobOpening; onClose: () => void }) 
       if (data.notice_period) formData.append("notice_period", data.notice_period);
       if (resumeFile) formData.append("resume", resumeFile);
 
-      const res = await fetch(`${BASE}/api/careers/${job.id}/apply`, {
+      const res = await fetch(`${API_BASE}/api/careers/${job.id}/apply`, {
         method: "POST",
         body: formData,
       });
