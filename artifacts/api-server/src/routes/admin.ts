@@ -13,19 +13,22 @@ const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
 const TOKEN_EXPIRY = "2h";
 const TOKEN_EXPIRY_SECONDS = 2 * 60 * 60;
 
-/* In production, refuse to start if critical secrets are missing.
-   Hardcoded fallbacks only exist for local development convenience — they
-   must NEVER be used in a live environment. */
+/* Refuse to start in production without required secrets. In development,
+   fall back to a random per-process secret so there is never a guessable
+   hardcoded value — tokens are simply invalidated on every server restart. */
 if (process.env.NODE_ENV === "production") {
   if (!JWT_SECRET) throw new Error("FATAL: JWT_SECRET environment variable is required in production.");
   if (!ADMIN_PASSWORD) throw new Error("FATAL: ADMIN_PASSWORD environment variable is required in production.");
 } else {
-  if (!JWT_SECRET) console.warn("⚠  JWT_SECRET not set — using insecure dev default. Set it before going to production.");
-  if (!ADMIN_PASSWORD) console.warn("⚠  ADMIN_PASSWORD not set — using insecure dev default. Set it before going to production.");
+  if (!JWT_SECRET) console.warn("⚠  JWT_SECRET not set — using a random per-process secret (tokens reset on restart). Set JWT_SECRET before going to production.");
+  if (!ADMIN_PASSWORD) console.warn("⚠  ADMIN_PASSWORD not set — DB password or env fallback will be used. Set ADMIN_PASSWORD before going to production.");
 }
 
-const effectiveJwtSecret = JWT_SECRET ?? "openslate-secret-dev-key";
-const effectiveAdminPassword = ADMIN_PASSWORD ?? "openslate-admin-2024";
+// In development: use a random UUID generated once at startup. This is
+// unguessable and safely invalidates all dev tokens on every server restart.
+// In production: JWT_SECRET is guaranteed to be set by the check above.
+const effectiveJwtSecret = JWT_SECRET ?? crypto.randomUUID();
+const effectiveAdminPassword = ADMIN_PASSWORD ?? "";
 
 const ADMIN_PW_SETTING_KEY = "admin_password_hash";
 
@@ -120,12 +123,20 @@ router.get("/verify", requireAuth, (_req, res) => {
   res.json({ ok: true });
 });
 
+const changePasswordLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many password change attempts. Please try again later." },
+});
+
 const changePasswordSchema = z.object({
   currentPassword: z.string().min(1, "Current password is required"),
   newPassword: z.string().min(8, "New password must be at least 8 characters"),
 });
 
-router.post("/change-password", requireAuth, async (req, res) => {
+router.post("/change-password", requireAuth, changePasswordLimiter, async (req, res) => {
   const parsed = changePasswordSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.errors[0]?.message ?? "Invalid input" });
@@ -457,11 +468,16 @@ router.get("/applications/:id/resume", requireAuth, async (req, res) => {
   res.send(buffer);
 });
 
+// Keys that must never be returned to the client even for authenticated admins
+const SENSITIVE_SETTING_KEYS = new Set(["admin_password_hash"]);
+
 router.get("/settings", requireAuth, async (_req, res) => {
   const rows = await db.select().from(siteSettingsTable).orderBy(siteSettingsTable.key);
   const settings: Record<string, string> = {};
   for (const row of rows) {
-    settings[row.key] = row.value;
+    if (!SENSITIVE_SETTING_KEYS.has(row.key)) {
+      settings[row.key] = row.value;
+    }
   }
   res.json(settings);
 });
@@ -471,8 +487,24 @@ const settingUpdateSchema = z.object({
   label: z.string().optional(),
 });
 
+// Allowlist of keys the admin UI is permitted to write.
+// Any key not in this set is silently rejected to prevent DB pollution.
+const ALLOWED_SETTING_KEYS = new Set([
+  "site_title", "site_tagline", "site_description",
+  "contact_email", "contact_phone", "contact_address",
+  "showreel_url", "showreel_poster",
+  "social_instagram", "social_linkedin", "social_vimeo", "social_youtube",
+  "footer_text", "footer_tagline",
+  "seo_title", "seo_description", "seo_og_image",
+  "notification_email",
+]);
+
 router.put("/settings/:key", requireAuth, async (req, res) => {
   const key = String(req.params.key);
+  if (!ALLOWED_SETTING_KEYS.has(key)) {
+    res.status(400).json({ error: `Setting key "${key}" is not allowed.` });
+    return;
+  }
   const parsed = settingUpdateSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "Value is required" });
