@@ -55,6 +55,8 @@ app.use(
         ],
         connectSrc: ["'self'", "https:"],
         objectSrc: ["'none'"],
+        // Prevent clickjacking — disallow embedding this site in external iframes
+        frameAncestors: ["'self'"],
       },
     },
   })
