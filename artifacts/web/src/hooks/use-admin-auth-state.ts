@@ -31,10 +31,10 @@ function isTokenExpired(token: string): boolean {
 
 function readStoredToken(): string | null {
   try {
-    const t = localStorage.getItem(STORAGE_KEY);
+    const t = sessionStorage.getItem(STORAGE_KEY);
     if (!t) return null;
     if (isTokenExpired(t)) {
-      localStorage.removeItem(STORAGE_KEY);
+      sessionStorage.removeItem(STORAGE_KEY);
       return null;
     }
     return t;
@@ -50,8 +50,8 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
   const setToken = useCallback((t: string | null) => {
     setTokenState(t);
     try {
-      if (t) localStorage.setItem(STORAGE_KEY, t);
-      else localStorage.removeItem(STORAGE_KEY);
+      if (t) sessionStorage.setItem(STORAGE_KEY, t);
+      else sessionStorage.removeItem(STORAGE_KEY);
     } catch {}
   }, []);
 
@@ -104,17 +104,20 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!token) return;
-    let cancelled = false;
+    const controller = new AbortController();
     fetch(`${BASE}/api/admin/verify`, {
       headers: { Authorization: `Bearer ${token}` },
+      signal: controller.signal,
     })
       .then(res => {
-        if (!cancelled && !res.ok) logout();
+        if (!res.ok) logout();
       })
-      .catch(() => {
-        if (!cancelled) logout();
+      .catch((err) => {
+        // Ignore abort errors — they are intentional on cleanup
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        logout();
       });
-    return () => { cancelled = true; };
+    return () => { controller.abort(); };
   }, [token, logout]);
 
   return createElement(
