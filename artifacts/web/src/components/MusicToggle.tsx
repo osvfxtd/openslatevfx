@@ -1,11 +1,19 @@
 import { Music, Music2 } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useMute } from "@/context/MuteContext";
 
 export function MusicToggle() {
   const { musicMuted, toggleMusic, activeVideoCount } = useMute();
   const [hovered, setHovered] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
   const ducked = activeVideoCount > 0 && !musicMuted;
+
+  useEffect(() => {
+    const check = () => setIsMobile(window.innerWidth < 768);
+    check();
+    window.addEventListener("resize", check, { passive: true });
+    return () => window.removeEventListener("resize", check);
+  }, []);
   const on = !musicMuted;
   const action = musicMuted ? "PLAY MUSIC" : "MUTE MUSIC";
 
@@ -20,8 +28,8 @@ export function MusicToggle() {
       aria-pressed={on}
       style={{
         position: "fixed",
-        bottom: 28,
-        right: 28,
+        bottom: isMobile ? 80 : 28,
+        right: isMobile ? 16 : 28,
         zIndex: 500,
         width: 52,
         height: 52,
