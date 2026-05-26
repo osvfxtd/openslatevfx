@@ -280,6 +280,17 @@ const API_BASE = (() => {
   }
 })();
 
+const FETCH_TIMEOUT_MS = 10_000;
+
+function fetchWithTimeout(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
+  const controller = new AbortController();
+  const id = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  const signal = init.signal
+    ? (AbortSignal as unknown as { any?: (signals: AbortSignal[]) => AbortSignal }).any?.([init.signal, controller.signal]) ?? controller.signal
+    : controller.signal;
+  return fetch(input, { ...init, signal }).finally(() => clearTimeout(id));
+}
+
 function resolveInput(input: RequestInfo | URL): RequestInfo | URL {
   if (!API_BASE) return input;
   const url = resolveUrl(input);
@@ -316,7 +327,7 @@ export async function customFetch<T = unknown>(
 
   const requestInfo = { method, url: resolveUrl(resolvedInput) };
 
-  const response = await fetch(resolvedInput, { ...init, method, headers });
+  const response = await fetchWithTimeout(resolvedInput, { ...init, method, headers });
 
   if (!response.ok) {
     const errorData = await parseErrorBody(response, method);
