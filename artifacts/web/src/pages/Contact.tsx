@@ -108,9 +108,9 @@ export default function Contact() {
           <div className="space-y-6 text-base text-muted-foreground">
             <div>
               <p className="text-white font-bold tracking-widest uppercase mb-1">Pune</p>
-              <p style={{ whiteSpace: "pre-line", color: "#C5C5C5" }}>{"5th Floor, Lalani Quantum Building, AH47,\nBavdhan, Pune, Maharashtra 411021, India"}</p>
+              <p style={{ whiteSpace: "pre-line", color: "#C5C5C5" }}>{"5th Floor, Lalani Quantum Building,\nBavdhan, Pune, Maharashtra 411021, India"}</p>
               <a
-                href="https://maps.google.com/?q=Lalani+Quantum+Building,AH47,Bavdhan,Pune,Maharashtra+411021,India"
+                href="https://maps.google.com/?q=Lalani+Quantum+Building,Bavdhan,Pune,Maharashtra+411021,India"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 mt-2 text-[13px] text-primary/80 hover:text-primary transition-colors duration-200"
