@@ -71,22 +71,18 @@ export default function PrivacyPolicy() {
   const { navigateTo } = usePageTransition();
 
   useEffect(() => {
+    const heroChildren = heroRef.current ? Array.from(heroRef.current.children) : [];
+    const contentChildren = contentRef.current ? Array.from(contentRef.current.children) : [];
+    if (!heroChildren.length && !contentChildren.length) return;
+
     const tl = gsap.timeline({ delay: 0.1 });
-    if (heroRef.current) {
-      tl.fromTo(
-        Array.from(heroRef.current.children),
-        { opacity: 0, y: 28 },
-        { opacity: 1, y: 0, stagger: 0.1, duration: 0.75, ease: "power3.out" }
-      );
+    if (heroChildren.length) {
+      tl.from(heroChildren, { opacity: 0, y: 28, stagger: 0.1, duration: 0.75, ease: "power3.out", clearProps: "all" });
     }
-    if (contentRef.current) {
-      tl.fromTo(
-        Array.from(contentRef.current.children),
-        { opacity: 0, y: 20 },
-        { opacity: 1, y: 0, stagger: 0.06, duration: 0.55, ease: "power2.out" },
-        "-=0.3"
-      );
+    if (contentChildren.length) {
+      tl.from(contentChildren, { opacity: 0, y: 20, stagger: 0.06, duration: 0.55, ease: "power2.out", clearProps: "all" }, "-=0.3");
     }
+    return () => { tl.kill(); };
   }, []);
 
   return (
@@ -101,7 +97,7 @@ export default function PrivacyPolicy() {
           Legal · Open Slate VFX
         </p>
         <h1
-          className="font-display text-5xl sm:text-7xl tracking-[0.1em] text-white mb-6"
+          className="font-display text-4xl sm:text-5xl md:text-7xl tracking-[0.1em] text-white mb-6"
           style={{ textShadow: "0 0 60px rgba(74,222,128,0.08)" }}
         >
           PRIVACY POLICY
