@@ -168,22 +168,16 @@ export function Preloader() {
       .to(curtain, { x: "-100%", duration: 0.52, ease: "expo.inOut" }, 1.68)
 
       // ── Phase 5: wrapper cross-fades from black to transparent ────────
-      //    Extended to 0.42s (was 0.28s) so the browser has more time to
-      //    composite the dark content below before the overlay becomes fully
-      //    transparent. Starts at t=2.20 (curtain fully exited).
-      .to(wrap, { opacity: 0, duration: 0.42, ease: "power2.inOut" }, 2.20)
+      //    Starts at t=2.50 (300ms after curtain fully exits at t=2.20).
+      //    The extra 300ms gives Three.js / WebGL time to paint its first
+      //    dark frame before we expose the content behind. Duration extended
+      //    to 0.55s for a gentler reveal that further reduces flash risk on
+      //    long-session reloads where GPU layers need to reinitialize.
+      .to(wrap, { opacity: 0, duration: 0.55, ease: "power2.inOut" }, 2.50)
 
       // ── Phase 6: hide and release GPU layer (FIX for Cause 4) ─────────
-      //    Called 80ms AFTER the fade completes (2.20 + 0.42 + 0.08 = 2.70).
-      //    The extra 80ms (~5 frames at 60fps) gives the browser time to
-      //    paint the final opacity:0 frame and fully composite the dark
-      //    content below BEFORE we do any DOM mutations.
-      //
-      //    CRITICAL: we do NOT call any React state setter here. The
-      //    Preloader stays in the DOM indefinitely. Calling setShow(false)
-      //    would unmount this element and trigger the GPU layer recomposite
-      //    flash described in CAUSE 4 above.
-      //
+      //    Called 80ms AFTER the fade completes (2.50 + 0.55 + 0.08 = 3.13).
+      //    CRITICAL: we do NOT call any React state setter here.
       //    willChange is set to "auto" to gracefully release the GPU
       //    compositor layer now that animation is complete.
       .call(() => {
@@ -193,7 +187,7 @@ export function Preloader() {
           wrap.style.visibility = "hidden";
           wrap.style.pointerEvents = "none";
         }
-      }, [], 2.70);
+      }, [], 3.13);
 
     return () => { tl.kill(); };
   }, [shouldAnimate]);
