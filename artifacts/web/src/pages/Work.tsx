@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, memo } from "react";
+import { useState, useRef, useEffect, useMemo, memo } from "react";
 import { Link, useSearch } from "wouter";
 import { useGetProjects, GetProjectsCategory } from "@workspace/api-client-react";
 import { cn } from "@/lib/utils";
@@ -216,16 +216,17 @@ export default function Work() {
 
   const gridRef = useRef<HTMLDivElement>(null);
 
-  const { data, isLoading } = useGetProjects({
-    limit: 50,
-    category:
-      activeCategory !== "all"
-        ? (activeCategory as GetProjectsCategory)
-        : undefined,
-  });
-
-  const { data: allData } = useGetProjects({ limit: 100 });
-  const categoriesWithProjects = new Set(allData?.data?.map((p) => p.category) ?? []);
+  const { data: allData, isLoading } = useGetProjects({ limit: 100 });
+  const categoriesWithProjects = useMemo(
+    () => new Set(allData?.data?.map((p) => p.category) ?? []),
+    [allData?.data]
+  );
+  const filteredProjects = useMemo(
+    () => activeCategory === "all"
+      ? (allData?.data ?? [])
+      : (allData?.data?.filter((p) => p.category === activeCategory) ?? []),
+    [allData?.data, activeCategory]
+  );
   const OPTIONAL_CATEGORIES = new Set(["ai", "unreal"]);
   const visibleCategories = CATEGORIES.filter(
     (cat) =>
@@ -237,12 +238,12 @@ export default function Work() {
   const [comingSoonBanner, setComingSoonBanner] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!isLoading && activeCategory !== "all" && data?.data?.length === 0) {
+    if (!isLoading && activeCategory !== "all" && filteredProjects.length === 0) {
       const label = CATEGORIES.find((c) => c.value === activeCategory)?.label ?? activeCategory;
       setComingSoonBanner(label);
       setActiveCategory("all");
     }
-  }, [isLoading, data?.data?.length, activeCategory]);
+  }, [isLoading, filteredProjects.length, activeCategory]);
 
   useEffect(() => {
     if (!comingSoonBanner) return;
@@ -251,7 +252,7 @@ export default function Work() {
   }, [comingSoonBanner]);
 
   useEffect(() => {
-    if (!data?.data?.length || !gridRef.current) return;
+    if (!filteredProjects.length || !gridRef.current) return;
 
     const grid = gridRef.current;
     const cards = Array.from(
@@ -299,12 +300,12 @@ export default function Work() {
       });
       gsap.set(cards, { clearProps: "all" });
     };
-  }, [data?.data, activeCategory]);
+  }, [filteredProjects, activeCategory]);
 
-  const projects = data?.data ?? [];
+  const projects = filteredProjects;
 
   return (
-    <div className="work-page pt-0 md:pt-32 pb-16 md:pb-32">
+    <div className="work-page pt-24 md:pt-32 pb-16 md:pb-32">
       {/* Header */}
       <div className="mb-8 md:mb-14 text-center px-4 sm:px-8">
         <h1 className="font-display text-5xl md:text-8xl mb-6 md:mb-8 leading-[1.05]">
