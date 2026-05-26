@@ -263,7 +263,9 @@ export default function Work() {
     const reducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
     ).matches;
-    const isMobile = window.innerWidth < 768;
+    /* Use clientWidth — more reliable than innerWidth on older Android WebViews */
+    const viewportWidth = document.documentElement.clientWidth || window.innerWidth || 0;
+    const isMobile = viewportWidth < 768;
 
     if (reducedMotion || isMobile) {
       gsap.set(cards, { opacity: 1, scale: 1, y: 0 });
@@ -292,8 +294,19 @@ export default function Work() {
 
     const refreshTimer = window.setTimeout(() => ScrollTrigger.refresh(), 300);
 
+    /* Safety fallback: if ScrollTrigger never fires on an older browser,
+       force all cards visible after 3 seconds so nothing is permanently hidden */
+    const safetyTimer = window.setTimeout(() => {
+      cards.forEach((card) => {
+        if (parseFloat(card.style.opacity || "1") < 0.5) {
+          gsap.set(card, { opacity: 1, scale: 1, y: 0, clearProps: "all" });
+        }
+      });
+    }, 3000);
+
     return () => {
       window.clearTimeout(refreshTimer);
+      window.clearTimeout(safetyTimer);
       ScrollTrigger.getAll().forEach((t) => {
         const trig = t.trigger as HTMLElement | undefined;
         if (trig && cards.includes(trig)) t.kill();
