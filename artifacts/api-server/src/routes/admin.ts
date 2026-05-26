@@ -509,6 +509,10 @@ const ALLOWED_SETTING_KEYS = new Set([
   "footer_text", "footer_tagline",
   "seo_title", "seo_description", "seo_og_image",
   "notification_email",
+  "logo_url",
+  "why_video_url", "before_video_url", "after_video_url",
+  "hero_video_url", "hero_video_poster",
+  "awards_text", "about_headline", "about_body", "address",
 ]);
 
 router.put("/settings/:key", requireAuth, async (req, res) => {
