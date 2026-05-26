@@ -595,7 +595,7 @@ export default function Home() {
           <div
             ref={mobileHeroContentRef}
             className="absolute left-0 right-0 z-[4] md:hidden flex flex-col items-center px-8"
-            style={{ top: "55%", opacity: 0 }}
+            style={{ top: "55%" }}
           >
             {/* Thin rule above heading */}
             <div
@@ -685,7 +685,6 @@ export default function Home() {
         <div
           ref={heroContentRef}
           className="hero-content absolute bottom-10 left-8 md:bottom-14 md:left-14 z-20 hidden md:block"
-          style={{ opacity: 0 }}
         >
           <div className="inline-flex flex-col items-stretch">
             <h1
