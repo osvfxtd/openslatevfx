@@ -57,6 +57,14 @@
   will-change: transform, opacity;
 }
 
+/* Safety: always show cards on mobile — GSAP is bypassed but CSS must not hide them */
+@media (max-width: 767px) {
+  .work-card-wrapper {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .work-card-wrapper {
     opacity: 1;
