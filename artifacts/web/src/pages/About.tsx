@@ -2,7 +2,7 @@ import { TextReveal } from "@/components/TextReveal";
 import { useSEO } from "@/hooks/useSEO";
 import { useParallax } from "@/hooks/useParallax";
 import { TiltCard } from "@/components/TiltCard";
-import { useTeamMembers } from "@/hooks/useSiteData";
+import { useTeamMembersQuery } from "@/hooks/useSiteData";
 const craftingRealitiesWebP = "/images/crafting-realities.webp";
 const craftingRealitiesPng = "/images/crafting-realities.png";
 const whoWeAreWebP = "/images/who-we-are.webp";
@@ -93,7 +93,7 @@ export default function About() {
 
   const headingRef = useParallax<HTMLHeadingElement>(0.4);
   const leadershipRef = useParallax<HTMLHeadingElement>(0.35);
-  const team = useTeamMembers();
+  const { team, isLoading: teamLoading, isError: teamError } = useTeamMembersQuery();
 
   return (
     <div className="pt-20 md:pt-32 pb-12 md:pb-24 px-4 sm:px-8 max-w-7xl mx-auto">
@@ -205,41 +205,60 @@ export default function About() {
           <TextReveal stagger={0.07}>STUDIO </TextReveal>
           <TextReveal className="text-primary" delay={0.1} stagger={0.07}>LEADERSHIP</TextReveal>
         </h2>
+        {teamError && (
+          <p className="text-center text-sm py-8" style={{ color: "rgba(255,255,255,0.35)" }}>
+            Unable to load team members. Please try again later.
+          </p>
+        )}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          {team.map((member) => (
-            <TiltCard key={member.id} intensity={8} shine shineColor="rgba(255,255,255,0.11)" className="text-center group liquid-glass-card">
-              <div className="p-6">
+          {teamLoading
+            ? Array.from({ length: 3 }).map((_, i) => (
                 <div
-                  className="w-48 h-48 mx-auto rounded-full mb-6 overflow-hidden relative flex items-center justify-center"
-                  style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.14)", boxShadow: "0 4px 14px rgba(0,0,0,0.38), 0 12px 32px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.14)" }}
+                  key={i}
+                  className="liquid-glass-card animate-pulse"
+                  style={{ borderRadius: 12, minHeight: 280 }}
                 >
-                  <img
-                    src={member.photo_url}
-                    alt={member.name}
-                    className="w-full h-full object-cover grayscale opacity-70 group-hover:grayscale-0 transition-all duration-500 absolute inset-0"
-                    onError={(e) => {
-                      const img = e.currentTarget;
-                      img.style.display = "none";
-                      const fallback = img.nextElementSibling as HTMLElement | null;
-                      if (fallback) fallback.style.display = "flex";
-                    }}
-                  />
-                  <span
-                    className="font-display text-4xl text-primary select-none"
-                    style={{ display: "none" }}
-                    aria-hidden="true"
-                  >
-                    {member.name.split(" ").map((n: string) => n[0]).join("").slice(0, 2).toUpperCase()}
-                  </span>
+                  <div className="p-6 flex flex-col items-center gap-4">
+                    <div className="w-48 h-48 rounded-full" style={{ background: "rgba(255,255,255,0.07)" }} />
+                    <div className="h-4 w-32 rounded" style={{ background: "rgba(255,255,255,0.07)" }} />
+                    <div className="h-3 w-24 rounded" style={{ background: "rgba(255,255,255,0.05)" }} />
+                  </div>
                 </div>
-                <h3 className="font-subheading text-2xl tracking-widest">{member.name}</h3>
-                <p className="text-primary text-sm font-bold uppercase tracking-widest mt-2">{member.role}</p>
-                {member.bio && (
-                  <p className="font-editorial text-sm mt-3" style={{ color: "rgba(255,255,255,0.36)", lineHeight: "1.85", letterSpacing: "0.02em" }}>{member.bio}</p>
-                )}
-              </div>
-            </TiltCard>
-          ))}
+              ))
+            : team.map((member) => (
+                <TiltCard key={member.id} intensity={8} shine shineColor="rgba(255,255,255,0.11)" className="text-center group liquid-glass-card">
+                  <div className="p-6">
+                    <div
+                      className="w-48 h-48 mx-auto rounded-full mb-6 overflow-hidden relative flex items-center justify-center"
+                      style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.14)", boxShadow: "0 4px 14px rgba(0,0,0,0.38), 0 12px 32px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.14)" }}
+                    >
+                      <img
+                        src={member.photo_url}
+                        alt={member.name}
+                        className="w-full h-full object-cover grayscale opacity-70 group-hover:grayscale-0 transition-all duration-500 absolute inset-0"
+                        onError={(e) => {
+                          const img = e.currentTarget;
+                          img.style.display = "none";
+                          const fallback = img.nextElementSibling as HTMLElement | null;
+                          if (fallback) fallback.style.display = "flex";
+                        }}
+                      />
+                      <span
+                        className="font-display text-4xl text-primary select-none"
+                        style={{ display: "none" }}
+                        aria-hidden="true"
+                      >
+                        {member.name.split(" ").map((n: string) => n[0]).join("").slice(0, 2).toUpperCase()}
+                      </span>
+                    </div>
+                    <h3 className="font-subheading text-2xl tracking-widest">{member.name}</h3>
+                    <p className="text-primary text-sm font-bold uppercase tracking-widest mt-2">{member.role}</p>
+                    {member.bio && (
+                      <p className="font-editorial text-sm mt-3" style={{ color: "rgba(255,255,255,0.36)", lineHeight: "1.85", letterSpacing: "0.02em" }}>{member.bio}</p>
+                    )}
+                  </div>
+                </TiltCard>
+              ))}
         </div>
       </section>
     </div>
