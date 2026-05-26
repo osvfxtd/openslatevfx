@@ -1,4 +1,4 @@
-import { createContext, useContext, useCallback, startTransition, useState, useEffect, useRef } from "react";
+import { createContext, useContext, useCallback, startTransition, useEffect, useRef } from "react";
 import { useLocation } from "wouter";
 
 interface PageTransitionContextType {
@@ -17,62 +17,84 @@ export function PageTransitionProvider({ children }: { children: React.ReactNode
   const [location, navigate] = useLocation();
   const prevLocation = useRef(location);
   const locationRef = useRef(location);
+  const overlayRef = useRef<HTMLDivElement>(null);
+  const fadeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const safetyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // overlayActive raises a black cover during the handoff window to prevent
-  // any white compositor frame from being visible between the old page
-  // unmounting and the new page / PageLoader mounting.
-  const [overlayActive, setOverlayActive] = useState(false);
-  const overlayTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  // Keep locationRef always in sync without putting location in navigateTo deps
   useEffect(() => {
     locationRef.current = location;
   }, [location]);
 
+  /* Show the overlay synchronously via direct DOM write — bypasses React
+     batching so the overlay is visually black before ANY route teardown. */
+  const showOverlay = useCallback(() => {
+    const el = overlayRef.current;
+    if (!el) return;
+    if (fadeTimerRef.current) clearTimeout(fadeTimerRef.current);
+    el.style.transition = "none";
+    el.style.opacity = "1";
+    el.style.pointerEvents = "auto";
+  }, []);
+
+  /* Fade the overlay out after two rAF cycles (gives React time to paint
+     the new dark page before we expose it). */
+  const hideOverlay = useCallback(() => {
+    const el = overlayRef.current;
+    if (!el) return;
+    if (fadeTimerRef.current) clearTimeout(fadeTimerRef.current);
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        if (!overlayRef.current) return;
+        overlayRef.current.style.transition = "opacity 200ms ease-out";
+        overlayRef.current.style.opacity = "0";
+        /* Remove pointer-events after fade completes */
+        fadeTimerRef.current = setTimeout(() => {
+          if (overlayRef.current) overlayRef.current.style.pointerEvents = "none";
+        }, 200);
+      });
+    });
+  }, []);
+
+  /* When location actually changes: scroll to top and fade the overlay out */
   useEffect(() => {
     if (location !== prevLocation.current) {
       prevLocation.current = location;
       window.scrollTo(0, 0);
-      // Route committed — clear any safety timer, then fade the overlay out
-      // after two rAF cycles so React has time to paint the new dark frame.
-      if (overlayTimerRef.current) clearTimeout(overlayTimerRef.current);
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          setOverlayActive(false);
-        });
-      });
+      if (safetyTimerRef.current) clearTimeout(safetyTimerRef.current);
+      hideOverlay();
     }
-  }, [location]);
+  }, [location, hideOverlay]);
 
   useEffect(() => {
     return () => {
-      if (overlayTimerRef.current) clearTimeout(overlayTimerRef.current);
+      if (fadeTimerRef.current) clearTimeout(fadeTimerRef.current);
+      if (safetyTimerRef.current) clearTimeout(safetyTimerRef.current);
     };
   }, []);
 
   const navigateTo = useCallback(
     (href: string) => {
-      // Skip if already on that page — prevents sticking the overlay
       if (href === locationRef.current) return;
-      // Raise the black cover immediately so the user never sees white
-      setOverlayActive(true);
-      // Safety fallback: if route change doesn't happen (e.g. no-match),
-      // clear the overlay after 600 ms
-      if (overlayTimerRef.current) clearTimeout(overlayTimerRef.current);
-      overlayTimerRef.current = setTimeout(() => setOverlayActive(false), 600);
-      // startTransition keeps the current page visible while the new lazy
-      // chunk downloads instead of immediately tearing down the old page.
+
+      /* Synchronous DOM write — overlay is black before React renders anything */
+      showOverlay();
+
+      /* Safety: if route never changes (no-match), remove overlay after 600ms */
+      if (safetyTimerRef.current) clearTimeout(safetyTimerRef.current);
+      safetyTimerRef.current = setTimeout(hideOverlay, 600);
+
       startTransition(() => {
         navigate(href);
       });
     },
-    [navigate],
+    [navigate, showOverlay, hideOverlay],
   );
 
   return (
     <PageTransitionContext.Provider value={{ navigateTo }}>
-      {/* Black overlay — prevents white flash during route handoff */}
+      {/* Black overlay — always in DOM, opacity controlled via direct DOM writes */}
       <div
+        ref={overlayRef}
         aria-hidden="true"
         style={{
           position: "fixed",
@@ -80,8 +102,7 @@ export function PageTransitionProvider({ children }: { children: React.ReactNode
           zIndex: 99998,
           background: "#000",
           pointerEvents: "none",
-          opacity: overlayActive ? 1 : 0,
-          transition: overlayActive ? "none" : "opacity 180ms ease-out",
+          opacity: 0,
           willChange: "opacity",
         }}
       />
