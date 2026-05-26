@@ -95,7 +95,8 @@
       #root { background: transparent !important; min-height: 100vh; }
     </style>
   </head>
-  <body style="background:#000;visibility:hidden;">
+  <body style="background:#000;visibility:hidden;animation:_revealBody 0s 4s forwards;">
+    <style>@keyframes _revealBody{to{visibility:visible}}</style>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
