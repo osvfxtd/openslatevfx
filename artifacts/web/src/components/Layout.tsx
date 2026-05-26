@@ -503,19 +503,24 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 </a>
               </li>
               <li>
-                <p className="text-[12px] tracking-[0.3em] uppercase text-white/35 mb-1.5">The Atelier</p>
-                <span className="group inline-flex items-start gap-2.5 text-white/80">
-                  <span className="flex items-center justify-center w-8 h-8 rounded-full border border-white/10 bg-white/[0.02] mt-0.5 shrink-0">
-                    <MapPin size={16} className="text-white/60" />
+                <p className="text-[12px] tracking-[0.3em] uppercase text-white/35 mb-1.5">Address</p>
+                <a
+                  href="https://maps.google.com/?q=Lalani+Quantum+Building,Bavdhan,Pune,Maharashtra+411021,India"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group inline-flex items-start gap-2.5 text-white/80 hover:text-white transition-colors duration-200"
+                >
+                  <span className="flex items-center justify-center w-8 h-8 rounded-full border border-white/10 bg-white/[0.02] mt-0.5 shrink-0 group-hover:border-white/30 transition-colors duration-200">
+                    <MapPin size={16} className="text-white/60 group-hover:text-white/90 transition-colors duration-200" />
                   </span>
                   <span className="leading-relaxed" style={{ fontFamily: "'Poppins', sans-serif", fontWeight: 400 }}>
                     5th Floor, Lalani Quantum Building,
                     <br />
-                    AH47, Bavdhan, Pune,
+                    Bavdhan, Pune,
                     <br />
                     Maharashtra 411021
                   </span>
-                </span>
+                </a>
               </li>
             </ul>
           </div>
