@@ -23,6 +23,7 @@ export function useParallax<T extends HTMLElement = HTMLElement>(
     if (!el) return;
 
     if (window.innerWidth < 768) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     const distance = 80 * speed;
 
