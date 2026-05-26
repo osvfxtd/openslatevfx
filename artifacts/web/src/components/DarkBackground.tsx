@@ -21,6 +21,27 @@ let _webglCapable: boolean | null = null;
 function detectWebGL(): boolean {
   if (typeof window === "undefined") return false;
   if (_webglCapable !== null) return _webglCapable;
+
+  // Fast pre-check: if the canvas API itself can't create a WebGL context
+  // at all, skip the heavier Three.js probe entirely.
+  try {
+    const probe = document.createElement("canvas");
+    const hasGL = !!(
+      probe.getContext("webgl2") ||
+      probe.getContext("webgl") ||
+      probe.getContext("experimental-webgl")
+    );
+    if (!hasGL) { _webglCapable = false; return false; }
+  } catch {
+    _webglCapable = false;
+    return false;
+  }
+
+  // Suppress Three.js internal console.error during the probe —
+  // it calls console.error before throwing, producing unavoidable noise
+  // in environments where WebGL is disabled (headless, sandboxed iframes, etc.).
+  const savedError = console.error;
+  console.error = () => {};
   try {
     const r = new THREE.WebGLRenderer({ antialias: false, alpha: true });
     // Three.js logs GL errors internally without throwing — check the context
@@ -37,6 +58,8 @@ function detectWebGL(): boolean {
   } catch {
     _webglCapable = false;
     return false;
+  } finally {
+    console.error = savedError;
   }
 }
 
@@ -122,6 +145,8 @@ export function DarkBackground() {
     // Fail gracefully so the page still renders (just with the static
     // black background and overlays).
     let renderer: THREE.WebGLRenderer;
+    const savedError = console.error;
+    console.error = () => {};
     try {
       renderer = new THREE.WebGLRenderer({
         antialias: true,
@@ -129,7 +154,10 @@ export function DarkBackground() {
         powerPreference: "high-performance",
       });
     } catch {
+      console.error = savedError;
       return;
+    } finally {
+      console.error = savedError;
     }
     // Guard against the same silent-failure case as in detectWebGL: Three.js
     // may log the GL error internally and return a renderer with a null context.
