@@ -161,6 +161,9 @@ const ProjectCard = memo(function ProjectCard({
                   filter:
                     "saturate(1.2) brightness(1.1) drop-shadow(0 0 10px rgba(255,255,255,0.18))",
                 }}
+                onError={(e) => {
+                  (e.currentTarget as HTMLImageElement).style.display = "none";
+                }}
               />
             ) : (
               <>
