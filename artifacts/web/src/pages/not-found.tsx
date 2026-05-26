@@ -142,19 +142,19 @@ export default function NotFound() {
       />
 
       {/* sprocket holes — left */}
-      <div className="absolute left-0 top-0 bottom-0 w-8 flex flex-col justify-around items-center pointer-events-none"
+      <div className="hidden sm:flex absolute left-0 top-0 bottom-0 w-8 flex-col justify-around items-center pointer-events-none"
         style={{ borderRight: "1px solid rgba(74,222,128,0.12)" }}>
         {Array.from({ length: 16 }).map((_, i) => (
           <div key={i} className="w-3 h-4 rounded-sm"
-            style={{ border: "1px solid rgba(74,222,128,0.22)", background: "rgba(0,0,0,0.6)" }} />
+            style={{ border: "1px solid rgba(74,222,128,0.22)", background: "transparent" }} />
         ))}
       </div>
       {/* sprocket holes — right */}
-      <div className="absolute right-0 top-0 bottom-0 w-8 flex flex-col justify-around items-center pointer-events-none"
+      <div className="hidden sm:flex absolute right-0 top-0 bottom-0 w-8 flex-col justify-around items-center pointer-events-none"
         style={{ borderLeft: "1px solid rgba(74,222,128,0.12)" }}>
         {Array.from({ length: 16 }).map((_, i) => (
           <div key={i} className="w-3 h-4 rounded-sm"
-            style={{ border: "1px solid rgba(74,222,128,0.22)", background: "rgba(0,0,0,0.6)" }} />
+            style={{ border: "1px solid rgba(74,222,128,0.22)", background: "transparent" }} />
         ))}
       </div>
 
