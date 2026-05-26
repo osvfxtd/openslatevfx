@@ -112,8 +112,8 @@ const LOCKOUT_DURATION_MS = 10 * 60 * 1000;
 
 function useLoginLockout() {
   const getState = () => {
-    const lockedUntil = parseInt(localStorage.getItem(LOCKOUT_KEY) ?? "0", 10);
-    const fails = parseInt(localStorage.getItem(FAIL_KEY) ?? "0", 10);
+    const lockedUntil = parseInt(sessionStorage.getItem(LOCKOUT_KEY) ?? "0", 10);
+    const fails = parseInt(sessionStorage.getItem(FAIL_KEY) ?? "0", 10);
     return { lockedUntil, fails };
   };
 
@@ -129,8 +129,8 @@ function useLoginLockout() {
       } else {
         setSecondsLeft(0);
         if (lockedUntil > 0) {
-          localStorage.removeItem(LOCKOUT_KEY);
-          localStorage.removeItem(FAIL_KEY);
+          sessionStorage.removeItem(LOCKOUT_KEY);
+          sessionStorage.removeItem(FAIL_KEY);
           setState({ lockedUntil: 0, fails: 0 });
         }
       }
@@ -143,10 +143,10 @@ function useLoginLockout() {
   const recordFailure = () => {
     const { fails } = getState();
     const newFails = fails + 1;
-    localStorage.setItem(FAIL_KEY, String(newFails));
+    sessionStorage.setItem(FAIL_KEY, String(newFails));
     if (newFails >= MAX_ATTEMPTS) {
       const lockedUntil = Date.now() + LOCKOUT_DURATION_MS;
-      localStorage.setItem(LOCKOUT_KEY, String(lockedUntil));
+      sessionStorage.setItem(LOCKOUT_KEY, String(lockedUntil));
       setState({ lockedUntil, fails: newFails });
     } else {
       setState({ lockedUntil: 0, fails: newFails });
@@ -154,8 +154,8 @@ function useLoginLockout() {
   };
 
   const clearFailures = () => {
-    localStorage.removeItem(LOCKOUT_KEY);
-    localStorage.removeItem(FAIL_KEY);
+    sessionStorage.removeItem(LOCKOUT_KEY);
+    sessionStorage.removeItem(FAIL_KEY);
     setState({ lockedUntil: 0, fails: 0 });
   };
 
@@ -1944,7 +1944,7 @@ function InboxTab({ token }: { token: string }) {
             method: "PATCH",
             headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
             body: JSON.stringify({ is_read: true }),
-          })
+          }).then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r; })
         )
       );
       const failed = results.filter((r) => r.status === "rejected").length;
@@ -1990,7 +1990,7 @@ function InboxTab({ token }: { token: string }) {
             method: "PATCH",
             headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
             body: JSON.stringify({ is_read }),
-          })
+          }).then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r; })
         )
       );
       const failed = results.filter((r) => r.status === "rejected").length;
@@ -2015,7 +2015,7 @@ function InboxTab({ token }: { token: string }) {
           fetch(`${BASE}/api/admin/messages/${id}`, {
             method: "DELETE",
             headers: { Authorization: `Bearer ${token}` },
-          })
+          }).then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r; })
         )
       );
       const failed = results.filter((r) => r.status === "rejected").length;
@@ -2743,7 +2743,6 @@ function ProjectFormModal({
   const [apiError, setApiError] = useState<string | null>(null);
   const [clientLogo, setClientLogo] = useState<string | null>(project?.client_logo ?? null);
   const [logoError, setLogoError] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const {
     register,
@@ -2774,14 +2773,11 @@ function ProjectFormModal({
         },
   });
 
-  const handleLogoFile = (file: File) => {
-    setLogoError(null);
-    if (!file.type.startsWith("image/")) { setLogoError("Please upload an image file."); return; }
-    if (file.size > 2 * 1024 * 1024) { setLogoError("Logo must be under 2 MB."); return; }
-    const reader = new FileReader();
-    reader.onload = (e) => setClientLogo(e.target?.result as string);
-    reader.readAsDataURL(file);
-  };
+  const [customLogoUrl, setCustomLogoUrl] = useState<string>(
+    project?.client_logo && !PRESET_LOGOS.some((p) => p.logo === project.client_logo)
+      ? project.client_logo
+      : ""
+  );
 
   const clientDisplayText = watch("client_display_text");
   useEffect(() => {
@@ -2981,7 +2977,7 @@ function ProjectFormModal({
                   <button
                     key={p.name}
                     type="button"
-                    onClick={() => { setClientLogo(p.logo); setValue("client", p.name, { shouldValidate: true }); setLogoError(null); }}
+                    onClick={() => { setClientLogo(p.logo); setCustomLogoUrl(""); setValue("client", p.name, { shouldValidate: true }); setLogoError(null); }}
                     className={`relative h-12 px-4 border-2 transition-all overflow-hidden flex items-center justify-center ${isSelected ? "border-primary/70 shadow-[0_0_0_2px_rgba(255,255,255,0.08)]" : "border-white/10 hover:border-white/25"}`}
                     style={{ background: p.bg, minWidth: 100 }}
                     title={p.name}
@@ -2995,35 +2991,29 @@ function ProjectFormModal({
                   </button>
                 );
               })}
-
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={(e) => { const f = e.target.files?.[0]; if (f) handleLogoFile(f); }}
-              />
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="h-12 px-4 text-xs font-bold uppercase tracking-widest text-white/50 border border-dashed border-white/20 hover:border-primary/40 hover:text-muted-foreground transition-colors"
-              >
-                + Upload Custom
-              </button>
-
-              {clientLogo && !PRESET_LOGOS.some((p) => p.logo === clientLogo) && (
-                <div className="relative h-12 px-3 border border-primary/40 flex items-center gap-2 bg-white/5">
-                  <img src={clientLogo} alt="custom logo" className="h-8 object-contain max-w-[100px]" />
-                  <button type="button" onClick={() => setClientLogo(null)} className="text-white/30 hover:text-muted-foreground">
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              )}
               {clientLogo && (
-                <button type="button" onClick={() => setClientLogo(null)} className="text-xs text-white/30 hover:text-muted-foreground underline underline-offset-2">
+                <button type="button" onClick={() => { setClientLogo(null); setCustomLogoUrl(""); }} className="text-xs text-white/30 hover:text-muted-foreground underline underline-offset-2 ml-1">
                   Clear
                 </button>
               )}
+            </div>
+            <div className="flex items-center gap-2 pt-1">
+              <input
+                type="url"
+                value={customLogoUrl}
+                placeholder="Or paste a logo URL (e.g. /logos/my-client.png)"
+                className="flex-1 px-3 py-2 text-sm bg-white/5 border border-white/10 rounded focus:outline-none focus:border-primary/50 focus:bg-white/8 transition-colors text-white placeholder:text-white/30"
+                onChange={(e) => {
+                  const val = e.target.value.trim();
+                  setCustomLogoUrl(val);
+                  if (val) {
+                    setClientLogo(val);
+                    setLogoError(null);
+                  } else if (!PRESET_LOGOS.some((p) => p.logo === clientLogo)) {
+                    setClientLogo(null);
+                  }
+                }}
+              />
             </div>
             {logoError && <p className="text-xs text-destructive">{logoError}</p>}
           </div>
