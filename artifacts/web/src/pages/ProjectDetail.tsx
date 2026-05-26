@@ -152,6 +152,8 @@ export default function ProjectDetail() {
   const fsRef = useRef<HTMLIFrameElement>(null);
   const mobileVideoRef = useRef<HTMLDivElement>(null);
   const [entered, setEntered] = useState(false);
+  const [desktopHeroLoaded, setDesktopHeroLoaded] = useState(false);
+  const [mobileHeroLoaded, setMobileHeroLoaded] = useState(false);
 
   /* Stop background music for the entire project page */
   const { registerActiveVideo } = useMute();
@@ -308,7 +310,7 @@ export default function ProjectDetail() {
       {gumletSrc && (
         <>
           {/* DESKTOP: full-viewport cinematic hero */}
-          <div className="relative w-full h-screen hero-entrance overflow-hidden hidden md:block">
+          <div className="relative w-full h-screen hero-entrance overflow-hidden hidden md:block bg-black">
             {/* Ambient background iframe — no player UI, pointer events off so it
                 never shows controls. Double-click the hero to open the real player. */}
             <iframe
@@ -317,6 +319,7 @@ export default function ProjectDetail() {
               referrerPolicy="origin"
               allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture; fullscreen; clipboard-write"
               allowFullScreen
+              onLoad={() => setDesktopHeroLoaded(true)}
               style={{
                 position: "absolute",
                 top: "50%",
@@ -326,6 +329,21 @@ export default function ProjectDetail() {
                 height: "max(100%, 56.25vw)",
                 border: "none",
                 pointerEvents: "none",
+                backgroundColor: "#000",
+              }}
+            />
+            {/* Black cover that fades away once the iframe is ready — prevents
+                the white iframe flash and the Three.js grid showing through. */}
+            <div
+              aria-hidden
+              style={{
+                position: "absolute",
+                inset: 0,
+                background: "#000",
+                zIndex: 2,
+                pointerEvents: "none",
+                transition: "opacity 0.6s ease",
+                opacity: desktopHeroLoaded ? 0 : 1,
               }}
             />
             <div className="absolute inset-0 bg-gradient-to-t from-background/75 via-background/10 to-transparent pointer-events-none" />
@@ -506,12 +524,28 @@ export default function ProjectDetail() {
                 referrerPolicy="origin"
                 allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture; fullscreen; clipboard-write"
                 allowFullScreen
+                onLoad={() => setMobileHeroLoaded(true)}
                 style={{
                   position: "absolute",
                   inset: 0,
                   width: "100%",
                   height: "100%",
                   border: "none",
+                  backgroundColor: "#000",
+                }}
+              />
+              {/* Black cover fades away once iframe is ready */}
+              <div
+                aria-hidden
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  background: "#000",
+                  zIndex: 2,
+                  pointerEvents: "none",
+                  transition: "opacity 0.6s ease",
+                  opacity: mobileHeroLoaded ? 0 : 1,
+                  borderRadius: 14,
                 }}
               />
               {/* Fullscreen button — opens a clean player-only landscape fullscreen */}
@@ -543,7 +577,7 @@ export default function ProjectDetail() {
       {!gumletVideo && (
         <>
           {/* DESKTOP: full-viewport cinematic hero */}
-          <div className="relative w-full h-screen hero-entrance overflow-hidden hidden md:block">
+          <div className="relative w-full h-screen hero-entrance overflow-hidden hidden md:block bg-black">
             <VideoPlayer
               src={project.video_url}
               className="absolute inset-0 w-full h-full object-cover"
