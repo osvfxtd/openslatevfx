@@ -3,10 +3,10 @@ import { useSEO } from "@/hooks/useSEO";
 import { useParallax } from "@/hooks/useParallax";
 import { TiltCard } from "@/components/TiltCard";
 import { useTeamMembersQuery } from "@/hooks/useSiteData";
-const craftingRealitiesWebP = "/images/crafting-realities.webp";
-const craftingRealitiesPng = "/images/crafting-realities.png";
-const whoWeAreWebP = "/images/who-we-are.webp";
-const whoWeArePng = "/images/who-we-are.png";
+const craftingRealitiesWebP = `${import.meta.env.BASE_URL}images/crafting-realities.webp`;
+const craftingRealitiesPng = `${import.meta.env.BASE_URL}images/crafting-realities.png`;
+const whoWeAreWebP = `${import.meta.env.BASE_URL}images/who-we-are.webp`;
+const whoWeArePng = `${import.meta.env.BASE_URL}images/who-we-are.png`;
 
 const PARA_STYLE = {
   color: "#C5C5C5",
