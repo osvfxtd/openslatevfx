@@ -25,7 +25,9 @@ import {
    • IntersectionObserver (rootMargin 300px) mounts media once as it approaches
      the viewport — media is NEVER unmounted after first load (no re-fetching,
      instant revisit). A second observer (threshold 0.1) drives play/pause.
-   • MP4 videos are kept in sync via a 2-second interval drift correction.
+   • MP4 SYNC: Both videos must reach canplaythrough before either starts.
+     Once both are ready, they are started in the same JS tick for frame-perfect
+     sync. A 2-second interval drift correction handles ongoing alignment.
    ──────────────────────────────────────────────────────────────────────────── */
 
 interface BeforeAfterSliderProps {
@@ -47,9 +49,7 @@ function buildEmbedSrc(src: string): string | null {
   return null;
 }
 
-/* Oversized + centered iframe — guarantees cover for ANY container shape.
-   The parent layer has overflow:hidden which clips it to exact bounds.
-   Using vh/vw units (not %) so the formula is independent of container size. */
+/* Oversized + centered iframe — guarantees cover for ANY container shape. */
 const IFRAME_COVER: React.CSSProperties = {
   position: "absolute",
   top: "50%",
@@ -95,11 +95,18 @@ export function BeforeAfterSlider({
   const afterIsEmbed = afterType === "gumlet" || afterType === "vimeo" || afterType === "youtube";
   const beforeEmbedSrc = beforeIsEmbed ? buildEmbedSrc(beforeSrc) : null;
   const afterEmbedSrc = afterIsEmbed ? buildEmbedSrc(afterSrc) : null;
+  const isMp4Pair = !beforeIsEmbed && !afterIsEmbed;
 
   /* ── Visibility & mount state ── */
   const [mounted, setMounted] = useState(false);
   const [inViewport, setInViewport] = useState(false);
   const [active, setActive] = useState(false);
+
+  /* ── MP4 sync: both must be ready before either plays ── */
+  const [bothReady, setBothReady] = useState(false);
+  const beforeReadyRef = useRef(false);
+  const afterReadyRef = useRef(false);
+  const startedRef = useRef(false); // prevent double-start
 
   /* ── DOM refs for hot-path drag (bypasses React re-render) ── */
   const rootRef = useRef<HTMLDivElement>(null);
@@ -110,6 +117,10 @@ export function BeforeAfterSlider({
   const afterVideoRef = useRef<HTMLVideoElement>(null);
   const isDragging = useRef(false);
   const posRef = useRef(INITIAL_POS);
+  const inViewportRef = useRef(false);
+
+  /* keep inViewportRef in sync */
+  useEffect(() => { inViewportRef.current = inViewport; }, [inViewport]);
 
   /* ── Apply position directly to DOM (no React setState in hot path) ── */
   const applyPos = useCallback((p: number) => {
@@ -121,6 +132,40 @@ export function BeforeAfterSlider({
     if (dividerRef.current) dividerRef.current.style.left = `${p}%`;
     if (handleRef.current) handleRef.current.style.left = `${p}%`;
   }, []);
+
+  /* ── Try to start both videos together once both are ready AND in viewport ── */
+  const tryStartBoth = useCallback(() => {
+    if (!beforeReadyRef.current || !afterReadyRef.current) return;
+    if (!inViewportRef.current) return;
+    if (startedRef.current) return;
+    startedRef.current = true;
+    const bv = beforeVideoRef.current;
+    const av = afterVideoRef.current;
+    if (bv && av) {
+      /* Seek both to 0 so they start at identical positions */
+      bv.currentTime = 0;
+      av.currentTime = 0;
+      /* Start both in same JS tick — as close to frame-perfect as possible */
+      Promise.all([
+        bv.play().catch(() => {}),
+        av.play().catch(() => {}),
+      ]);
+      setBothReady(true);
+    }
+  }, []);
+
+  /* ── canplaythrough handlers for each video ── */
+  const onBeforeCanPlayThrough = useCallback(() => {
+    if (beforeReadyRef.current) return;
+    beforeReadyRef.current = true;
+    tryStartBoth();
+  }, [tryStartBoth]);
+
+  const onAfterCanPlayThrough = useCallback(() => {
+    if (afterReadyRef.current) return;
+    afterReadyRef.current = true;
+    tryStartBoth();
+  }, [tryStartBoth]);
 
   /* ── Viewport observers ── */
   useEffect(() => {
@@ -153,44 +198,65 @@ export function BeforeAfterSlider({
     };
   }, []);
 
-  /* ── Play / pause MP4 videos ── */
+  /* ── Play/pause: for MP4 pair, only play when BOTH are ready ── */
   useEffect(() => {
     if (!mounted) return;
     const bv = beforeVideoRef.current;
     const av = afterVideoRef.current;
-    if (inViewport) {
-      bv?.play().catch(() => {});
-      av?.play().catch(() => {});
+
+    if (isMp4Pair) {
+      if (!inViewport) {
+        /* Leaving viewport — pause both, reset start gate so they re-sync on return */
+        bv?.pause();
+        av?.pause();
+        startedRef.current = false;
+      } else {
+        /* Entering viewport — only start if both already buffered */
+        tryStartBoth();
+      }
     } else {
-      bv?.pause();
-      av?.pause();
+      /* Embed pair — can't control cross-origin iframes, let them autoplay */
+      if (inViewport) {
+        bv?.play().catch(() => {});
+        av?.play().catch(() => {});
+      } else {
+        bv?.pause();
+        av?.pause();
+      }
     }
-  }, [inViewport, mounted]);
+  }, [inViewport, mounted, isMp4Pair, tryStartBoth]);
 
   /* ── Resume on tab visibility change ── */
   useEffect(() => {
     const handler = () => {
       if (document.visibilityState === "visible" && inViewport && mounted) {
-        beforeVideoRef.current?.play().catch(() => {});
-        afterVideoRef.current?.play().catch(() => {});
+        if (isMp4Pair) {
+          startedRef.current = false;
+          tryStartBoth();
+        } else {
+          beforeVideoRef.current?.play().catch(() => {});
+          afterVideoRef.current?.play().catch(() => {});
+        }
       }
     };
     document.addEventListener("visibilitychange", handler);
     return () => document.removeEventListener("visibilitychange", handler);
-  }, [inViewport, mounted]);
+  }, [inViewport, mounted, isMp4Pair, tryStartBoth]);
 
   /* ── MP4 sync: correct drift every 2 s ── */
   useEffect(() => {
-    if (beforeIsEmbed || afterIsEmbed) return;
+    if (!isMp4Pair) return;
     const id = setInterval(() => {
       const bv = beforeVideoRef.current;
       const av = afterVideoRef.current;
-      if (bv && av && Math.abs(bv.currentTime - av.currentTime) > 0.5) {
-        av.currentTime = bv.currentTime;
+      if (bv && av && !bv.paused && !av.paused) {
+        if (Math.abs(bv.currentTime - av.currentTime) > 0.5) {
+          av.currentTime = bv.currentTime;
+        }
       }
     }, 2000);
     return () => clearInterval(id);
-  }, [beforeIsEmbed, afterIsEmbed]);
+  }, [isMp4Pair]);
 
   /* ── Pointer drag logic ── */
   const calcPos = useCallback((clientX: number) => {
@@ -248,19 +314,19 @@ export function BeforeAfterSlider({
     transition: "opacity 0.3s ease",
   };
 
+  /* Show loading overlay for MP4 pairs until both are ready */
+  const showLoader = isMp4Pair && mounted && !bothReady;
+
   return (
     <div
       ref={rootRef}
       className={className}
       style={{
-        /* Root is the single source of truth for clipping & border-radius.
-           overflow:hidden here + border-radius = all children clipped cleanly. */
         position: "relative",
         overflow: "hidden",
         background: "#000",
         aspectRatio,
         maxWidth: "100%",
-        /* Allow parent to pass border / shadow / etc */
         ...style,
       }}
     >
@@ -286,11 +352,11 @@ export function BeforeAfterSlider({
               ref={afterVideoRef}
               src={afterSrc}
               style={VIDEO_COVER}
-              autoPlay
               muted
               loop
               playsInline
               preload="auto"
+              onCanPlayThrough={onAfterCanPlayThrough}
             />
           )
         )}
@@ -304,7 +370,6 @@ export function BeforeAfterSlider({
           inset: 0,
           overflow: "hidden",
           background: "#000",
-          /* Initial clip: left 50% visible */
           clipPath: `inset(0 ${100 - INITIAL_POS}% 0 0)`,
           willChange: "clip-path",
         }}
@@ -322,15 +387,63 @@ export function BeforeAfterSlider({
               ref={beforeVideoRef}
               src={beforeSrc}
               style={VIDEO_COVER}
-              autoPlay
               muted
               loop
               playsInline
               preload="auto"
+              onCanPlayThrough={onBeforeCanPlayThrough}
             />
           )
         )}
       </div>
+
+      {/* ── Loading overlay — visible until both MP4s are buffered ── */}
+      {showLoader && (
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            zIndex: 25,
+            background: "rgba(0,0,0,0.72)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            pointerEvents: "none",
+          }}
+        >
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10 }}>
+            {/* Spinner */}
+            <svg
+              width="28"
+              height="28"
+              viewBox="0 0 28 28"
+              fill="none"
+              style={{ animation: "ba-spin 0.9s linear infinite" }}
+            >
+              <circle cx="14" cy="14" r="11" stroke="rgba(255,255,255,0.15)" strokeWidth="2.5" />
+              <path
+                d="M14 3 A11 11 0 0 1 25 14"
+                stroke="rgba(255,255,255,0.80)"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+              />
+            </svg>
+            <span
+              style={{
+                fontSize: "9px",
+                fontFamily: "'Poppins', sans-serif",
+                fontWeight: 500,
+                letterSpacing: "0.2em",
+                textTransform: "uppercase",
+                color: "rgba(255,255,255,0.50)",
+              }}
+            >
+              Loading
+            </span>
+          </div>
+          <style>{`@keyframes ba-spin { to { transform: rotate(360deg); } }`}</style>
+        </div>
+      )}
 
       {/* ── Divider line ── */}
       <div
@@ -397,8 +510,7 @@ export function BeforeAfterSlider({
       <span style={{ ...labelBase, left: 14 }}>{beforeLabel}</span>
       <span style={{ ...labelBase, right: 14 }}>{afterLabel}</span>
 
-      {/* ── Drag surface — top of z-stack, captures all pointer events.
-             Sits above iframes so cross-origin frames can never steal drag events. ── */}
+      {/* ── Drag surface — top of z-stack, captures all pointer events ── */}
       <div
         style={{
           position: "absolute",
