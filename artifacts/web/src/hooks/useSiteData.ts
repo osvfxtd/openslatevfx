@@ -22,11 +22,23 @@ export interface ServiceItem {
   carousel_tag: string | null;
 }
 
+const FETCH_TIMEOUT_MS = 10_000;
+
+async function fetchWithTimeout(url: string): Promise<Response> {
+  const controller = new AbortController();
+  const id = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  try {
+    return await fetch(url, { signal: controller.signal });
+  } finally {
+    clearTimeout(id);
+  }
+}
+
 function useJson<T>(path: string, defaultValue: T): T {
   const { data } = useQuery<T>({
     queryKey: ["site-data", path],
     queryFn: async () => {
-      const r = await fetch(`${API_BASE}${path}`);
+      const r = await fetchWithTimeout(`${API_BASE}${path}`);
       if (!r.ok) throw new Error(`Request failed: ${r.status}`);
       return (await r.json()) as T;
     },
@@ -40,7 +52,7 @@ function useJsonQuery<T>(path: string) {
   return useQuery<T>({
     queryKey: ["site-data", path],
     queryFn: async () => {
-      const r = await fetch(`${API_BASE}${path}`);
+      const r = await fetchWithTimeout(`${API_BASE}${path}`);
       if (!r.ok) throw new Error(`Request failed: ${r.status}`);
       return (await r.json()) as T;
     },
