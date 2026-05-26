@@ -71,6 +71,7 @@ export default defineConfig({
     outDir: path.resolve(import.meta.dirname, "dist/public"),
     emptyOutDir: true,
     sourcemap: "hidden",
+    target: ["chrome85", "safari14", "firefox82"],
     rollupOptions: {
       output: {
         manualChunks: {
