@@ -225,7 +225,9 @@ export default function Home() {
 
   useEffect(() => {
     if (!projectsData?.data?.length || !featuredGridRef.current) return;
-    const isMobile = window.innerWidth < 768;
+    /* Use clientWidth — more reliable than innerWidth on older Android WebViews */
+    const viewportWidth = document.documentElement.clientWidth || window.innerWidth || 0;
+    const isMobile = viewportWidth < 768;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const cards = Array.from(featuredGridRef.current.querySelectorAll<HTMLElement>(".featured-card"));
 
@@ -266,7 +268,21 @@ export default function Home() {
       { rootMargin: "0px 0px -10% 0px", threshold: 0.06 }
     );
     cards.forEach((c) => requestAnimationFrame(() => observer.observe(c)));
-    return () => observer.disconnect();
+
+    /* Safety fallback: if IntersectionObserver never fires on an older browser,
+       force all cards visible after 3 seconds so nothing is permanently hidden */
+    const safetyTimer = window.setTimeout(() => {
+      cards.forEach((card) => {
+        if (parseFloat(card.style.opacity || "1") < 0.5) {
+          gsap.set(card, { opacity: 1, y: 0, scale: 1, rotateX: 0, rotateY: 0, clearProps: "all" });
+        }
+      });
+    }, 3000);
+
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(safetyTimer);
+    };
   }, [projectsData?.data]);
 
   useGSAP(
