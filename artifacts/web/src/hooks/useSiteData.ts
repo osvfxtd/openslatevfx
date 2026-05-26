@@ -36,12 +36,30 @@ function useJson<T>(path: string, defaultValue: T): T {
   return data ?? defaultValue;
 }
 
+function useJsonQuery<T>(path: string) {
+  return useQuery<T>({
+    queryKey: ["site-data", path],
+    queryFn: async () => {
+      const r = await fetch(`${API_BASE}${path}`);
+      if (!r.ok) throw new Error(`Request failed: ${r.status}`);
+      return (await r.json()) as T;
+    },
+    staleTime: 5 * 60 * 1000,
+    gcTime: 30 * 60 * 1000,
+  });
+}
+
 export function useSiteSettings(): SiteSettings {
   return useJson<SiteSettings>("/api/settings", {});
 }
 
 export function useTeamMembers(): TeamMember[] {
   return useJson<TeamMember[]>("/api/team", []);
+}
+
+export function useTeamMembersQuery() {
+  const { data, isLoading, isError } = useJsonQuery<TeamMember[]>("/api/team");
+  return { team: data ?? [], isLoading, isError };
 }
 
 export function useServices(): ServiceItem[] {
