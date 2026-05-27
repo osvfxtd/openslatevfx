@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "wouter";
 import gsap from "gsap";
 import { useSEO } from "@/hooks/useSEO";
+import { usePageTransition } from "@/components/PageTransition";
 
 const GLITCH_CHARS = "!X#@%█▓▒░01▄▀■◆";
 
@@ -35,6 +35,7 @@ export default function NotFound() {
     description: "This page doesn't exist. Head back to Open Slate VFX and explore our portfolio, team, and open roles.",
   });
 
+  const { navigateTo } = usePageTransition();
   const canvasRef    = useRef<HTMLCanvasElement>(null);
   const slateRef     = useRef<HTMLDivElement>(null);
   const clapRef      = useRef<HTMLDivElement>(null);
@@ -265,7 +266,12 @@ export default function NotFound() {
         </p>
 
         {/* CTA */}
-        <Link href="/" ref={btnRef} className="opacity-0">
+        <a
+          ref={btnRef}
+          href="/"
+          onClick={(e) => { e.preventDefault(); navigateTo("/"); }}
+          className="opacity-0"
+        >
           <button
             className="group relative px-12 py-4 font-mono text-xs tracking-[0.4em] uppercase text-white overflow-hidden transition-all duration-300"
             style={{ border: "1px solid rgba(74,222,128,0.4)", background: "rgba(74,222,128,0.04)" }}
@@ -286,7 +292,7 @@ export default function NotFound() {
               <span className="transition-colors duration-300" style={{ color: "rgba(74,222,128,0.5)" }}>►</span>
             </span>
           </button>
-        </Link>
+        </a>
 
       </div>
     </div>
