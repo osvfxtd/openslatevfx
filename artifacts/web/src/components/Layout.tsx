@@ -36,7 +36,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const [showBackToTop, setShowBackToTop] = useState(false);
   const { navigateTo } = usePageTransition();
   const settings = useSiteSettings();
-  const logoUrl = settings.logo_url || "/logo.png";
+  const logoUrl = settings.logo_url || `${import.meta.env.BASE_URL}logo.png`;
   /* ── Glass effect + back-to-top: native scroll listener ── */
   useEffect(() => {
     const onNativeScroll = () => {
@@ -530,7 +530,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         {/* ── Bottom copyright ── */}
         <div className="relative w-full mt-10 pt-5 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-white/45">
           <p style={{ fontFamily: "'Poppins', sans-serif", fontWeight: 400 }}>
-            &copy; 2026 <span className="text-white/70">Open Slate VFX</span>. All rights reserved.
+            &copy; {new Date().getFullYear()} <span className="text-white/70">Open Slate VFX</span>. All rights reserved.
           </p>
           <div className="flex items-center gap-5">
             <a
