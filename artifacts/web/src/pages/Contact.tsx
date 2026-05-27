@@ -93,8 +93,8 @@ export default function Contact() {
   }, [reset]);
 
   return (
-    <div className="pt-20 md:pt-32 pb-12 md:pb-24 px-4 sm:px-8 max-w-7xl mx-auto">
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 md:gap-16">
+    <div className="flex-1 flex flex-col justify-center px-4 sm:px-8 py-16 md:py-24">
+      <div className="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-2 gap-8 md:gap-16">
         <div>
           <h1 ref={headingRef} className="font-display text-5xl md:text-8xl mb-6 md:mb-8 leading-[1.05]">
             <TextReveal stagger={0.08}>LET&apos;S</TextReveal>
