@@ -18,9 +18,15 @@ function useJobs() {
   return useQuery<JobOpening[]>({
     queryKey: ["careers"],
     queryFn: async () => {
-      const res = await fetch(`${API_BASE}/api/careers`);
-      if (!res.ok) throw new Error("Failed to fetch jobs");
-      return res.json();
+      const controller = new AbortController();
+      const id = setTimeout(() => controller.abort(), 10_000);
+      try {
+        const res = await fetch(`${API_BASE}/api/careers`, { signal: controller.signal });
+        if (!res.ok) throw new Error("Failed to fetch jobs");
+        return res.json();
+      } finally {
+        clearTimeout(id);
+      }
     },
   });
 }
@@ -91,7 +97,7 @@ function ApplyModal({ job, onClose }: { job: JobOpening; onClose: () => void }) 
     }
   };
 
-  const [isMobile] = useState(() => typeof window !== "undefined" && window.innerWidth < 768);
+  const [isMobile] = useState(() => typeof window !== "undefined" && (document.documentElement.clientWidth || window.innerWidth) < 768);
   const [isVisible, setIsVisible] = useState(false);
   const [dragOffset, setDragOffset] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
