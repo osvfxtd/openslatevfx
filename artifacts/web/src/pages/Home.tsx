@@ -287,7 +287,7 @@ export default function Home() {
 
   useGSAP(
     () => {
-      const isMobile = window.innerWidth < 768;
+      const isMobile = (document.documentElement.clientWidth || window.innerWidth) < 768;
 
       /* ── Make split chars immediately visible — parent block controls entrance ── */
       const chars = document.querySelectorAll(".split-char");
