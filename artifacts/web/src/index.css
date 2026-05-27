@@ -1259,3 +1259,11 @@ body {
   .footer-heartbeat { animation: none; }
   .split-char { transform: none !important; opacity: 1 !important; filter: none !important; }
 }
+
+.scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
