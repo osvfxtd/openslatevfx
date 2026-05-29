@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { ExpertiseCarousel } from "@/components/ExpertiseCarousel";
 import { ShowreelModal } from "@/components/ShowreelModal";
-import { VideoBackground, VideoPlayer, getVideoType, getYouTubeId, getVimeoId } from "@/components/VideoEmbed";
+import { VideoBackground, VideoPlayer, getVideoType, getYouTubeId, getVimeoId, getGumletThumbnail } from "@/components/VideoEmbed";
 import { BeforeAfterSlider } from "@/components/BeforeAfterSlider";
 import { openMobileLandscapeVideo } from "@/utils/mobileFullscreen";
 import { usePageTransition } from "@/components/PageTransition";
@@ -79,14 +79,17 @@ function getFeaturedThumbnail(url: string | null | undefined): string | null {
     const id = getVimeoId(url);
     return id ? `https://vumbnail.com/${id}.jpg` : null;
   }
+  if (type === "gumlet") {
+    return getGumletThumbnail(url) || null;
+  }
   return null;
 }
 
-function FeaturedCardMedia({ src }: { src: string | null | undefined }) {
+function FeaturedCardMedia({ src, posterUrl }: { src: string | null | undefined; posterUrl?: string | null }) {
   const ref = useRef<HTMLDivElement>(null);
   const [inView, setInView] = useState(false);
   const [videoReady, setVideoReady] = useState(false);
-  const thumbnail = getFeaturedThumbnail(src);
+  const thumbnail = posterUrl || getFeaturedThumbnail(src);
   const isMp4 = getVideoType(src) === "mp4";
 
   useEffect(() => {
@@ -122,7 +125,7 @@ function FeaturedCardMedia({ src }: { src: string | null | undefined }) {
       )}
       {inView && (
         <div className="absolute inset-0 transition-opacity duration-700" style={{ opacity: videoReady ? 1 : 0 }}>
-          <VideoBackground src={src} />
+          <VideoBackground src={src} poster={posterUrl ?? undefined} />
         </div>
       )}
     </div>
@@ -136,7 +139,7 @@ const FeaturedVideoCard = memo(function FeaturedVideoCard({
   onClick,
   fallbackVideo,
 }: {
-  project: { id: number; slug: string; title: string; client: string; client_display_text?: string | null; client_logo?: string | null; year: number; category: string; video_url?: string | null };
+  project: { id: number; slug: string; title: string; client: string; client_display_text?: string | null; client_logo?: string | null; year: number; category: string; video_url?: string | null; poster_url?: string | null };
   featured: boolean;
   onClick: () => void;
   fallbackVideo?: string;
@@ -163,7 +166,7 @@ const FeaturedVideoCard = memo(function FeaturedVideoCard({
         className="absolute inset-0 pointer-events-none transition-transform duration-1000 group-hover:scale-105 bg-black"
         style={{ opacity: 1 }}
       >
-        <FeaturedCardMedia src={project.video_url || fallbackVideo} />
+        <FeaturedCardMedia src={project.video_url || fallbackVideo} posterUrl={project.poster_url} />
       </div>
 
       <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-black/10 to-transparent transition-opacity duration-700 group-hover:from-black/60" />
