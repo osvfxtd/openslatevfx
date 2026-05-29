@@ -387,7 +387,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             >
               Certified pipelines · studio partners · secure delivery
             </p>
-            <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-4 gap-3">
+            <div className="grid grid-cols-2 2xl:grid-cols-4 gap-3">
               {[
                 { src: "tpn.png", alt: "Trusted Partner Network" },
                 { src: "paramount.png", alt: "Paramount" },
@@ -396,8 +396,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
               ].map((logo) => (
                 <div
                   key={logo.src}
-                  className="group relative flex items-center justify-center rounded-xl bg-white/[0.025] border border-white/10 hover:border-primary/30 hover:bg-white/[0.05] transition-all duration-500"
-                  style={{ height: "clamp(72px, 16vw, 96px)", padding: "14px 18px" }}
+                  className="group relative flex items-center justify-center rounded-xl bg-white/[0.025] border border-white/10 hover:border-primary/30 hover:bg-white/[0.05] transition-all duration-500 h-14 2xl:h-20"
+                  style={{ padding: "10px 18px" }}
                 >
                   <span
                     aria-hidden
