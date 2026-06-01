@@ -36,10 +36,15 @@ const upload = multer({
 });
 
 router.get("/", async (_req, res) => {
-  const jobs = await db.select().from(jobOpeningsTable)
-    .where(eq(jobOpeningsTable.is_active, true))
-    .orderBy(jobOpeningsTable.created_at);
-  res.json(jobs);
+  try {
+    const jobs = await db.select().from(jobOpeningsTable)
+      .where(eq(jobOpeningsTable.is_active, true))
+      .orderBy(jobOpeningsTable.created_at);
+    res.json(jobs);
+  } catch (err) {
+    console.error("[careers] DB select failed:", (err as Error)?.message ?? err);
+    res.status(500).json({ error: "Failed to fetch job listings. Please try again." });
+  }
 });
 
 const applySchema = z.object({
@@ -69,7 +74,15 @@ router.post("/:id/apply", applyLimiter, (req, res, next) => {
     return;
   }
 
-  const [job] = await db.select().from(jobOpeningsTable).where(eq(jobOpeningsTable.id, jobId));
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let job: any;
+  try {
+    [job] = await db.select().from(jobOpeningsTable).where(eq(jobOpeningsTable.id, jobId));
+  } catch (err) {
+    console.error("[careers] DB select job failed:", (err as Error)?.message ?? err);
+    res.status(500).json({ error: "Failed to look up job opening. Please try again." });
+    return;
+  }
   if (!job || !job.is_active) {
     res.status(404).json({ error: "Job opening not found or no longer active" });
     return;
@@ -97,17 +110,24 @@ router.post("/:id/apply", applyLimiter, (req, res, next) => {
     resume_mimetype = req.file.mimetype;
   }
 
-  const [application] = await db.insert(jobApplicationsTable).values({
-    job_id: jobId,
-    name,
-    email,
-    phone,
-    showreel_link: showreel_link || null,
-    resume_filename: resume_filename ?? null,
-    resume_data: resume_data ?? null,
-    resume_mimetype: resume_mimetype ?? null,
-    notice_period: notice_period || null,
-  }).returning();
+  let application: { id: number } | undefined;
+  try {
+    [application] = await db.insert(jobApplicationsTable).values({
+      job_id: jobId,
+      name,
+      email,
+      phone,
+      showreel_link: showreel_link || null,
+      resume_filename: resume_filename ?? null,
+      resume_data: resume_data ?? null,
+      resume_mimetype: resume_mimetype ?? null,
+      notice_period: notice_period || null,
+    }).returning();
+  } catch (err) {
+    console.error("[careers] DB insert application failed:", (err as Error)?.message ?? err);
+    res.status(500).json({ error: "Failed to submit application. Please try again." });
+    return;
+  }
 
   sendApplicationAlert({
     name,
@@ -122,7 +142,7 @@ router.post("/:id/apply", applyLimiter, (req, res, next) => {
     console.error("[mailer] Failed to send application alert:", err?.message ?? err);
   });
 
-  res.status(201).json({ id: application.id, message: "Application submitted successfully" });
+  res.status(201).json({ id: application?.id, message: "Application submitted successfully" });
 });
 
 export default router;
