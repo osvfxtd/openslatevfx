@@ -141,7 +141,7 @@ export default function TermsOfUse() {
       {/* Footer nav */}
       <div className="mt-14 pt-8 border-t border-white/8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <p className="font-sans text-[9px] tracking-[0.4em] uppercase text-white/20">
-          © 2026 Open Slate VFX
+          © {new Date().getFullYear()} Open Slate VFX
         </p>
         <div className="flex items-center gap-6">
           <button
