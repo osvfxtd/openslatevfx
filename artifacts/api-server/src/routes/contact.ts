@@ -38,7 +38,15 @@ router.post("/", contactLimiter, async (req, res) => {
   }
 
   const { _trap: _ignored, ...safeData } = parsed.data;
-  const [message] = await db.insert(contactMessagesTable).values(safeData).returning();
+
+  let message: { id: number } | undefined;
+  try {
+    [message] = await db.insert(contactMessagesTable).values(safeData).returning();
+  } catch (err) {
+    console.error("[contact] DB insert failed:", (err as Error)?.message ?? err);
+    res.status(500).json({ error: "Failed to save message. Please try again." });
+    return;
+  }
 
   sendContactAlert(safeData).catch((err) => {
     console.error("[mailer] Failed to send contact alert:", err?.message ?? err);
