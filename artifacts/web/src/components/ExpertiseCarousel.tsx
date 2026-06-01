@@ -327,7 +327,7 @@ export function ExpertiseCarousel() {
         scrollTrigger: {
           trigger : section,
           start   : "top top",
-          end     : () => `+=${travel + window.innerHeight * 0.9}`,
+          end     : () => `+=${(travel + window.innerHeight * 0.9) * 0.5}`,
           scrub   : 2.2,
           pin     : pinRef.current!,
           pinSpacing: true,
