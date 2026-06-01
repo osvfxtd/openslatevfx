@@ -270,28 +270,24 @@ export default function NotFound() {
           ref={btnRef}
           href="/"
           onClick={(e) => { e.preventDefault(); navigateTo("/"); }}
-          className="opacity-0"
+          className="group relative inline-block px-12 py-4 font-mono text-xs tracking-[0.4em] uppercase text-white overflow-hidden transition-all duration-300 opacity-0"
+          style={{ border: "1px solid rgba(74,222,128,0.4)", background: "rgba(74,222,128,0.04)" }}
+          onMouseEnter={e => {
+            gsap.to(e.currentTarget, { scale: 1.04, duration: 0.2, ease: "power2.out" });
+            gsap.to(e.currentTarget, { boxShadow: "0 0 32px rgba(74,222,128,0.2), inset 0 0 24px rgba(74,222,128,0.05)", duration: 0.3 });
+          }}
+          onMouseLeave={e => {
+            gsap.to(e.currentTarget, { scale: 1, duration: 0.3, ease: "power2.inOut" });
+            gsap.to(e.currentTarget, { boxShadow: "none", duration: 0.3 });
+          }}
         >
-          <button
-            className="group relative px-12 py-4 font-mono text-xs tracking-[0.4em] uppercase text-white overflow-hidden transition-all duration-300"
-            style={{ border: "1px solid rgba(74,222,128,0.4)", background: "rgba(74,222,128,0.04)" }}
-            onMouseEnter={e => {
-              gsap.to(e.currentTarget, { scale: 1.04, duration: 0.2, ease: "power2.out" });
-              gsap.to(e.currentTarget, { boxShadow: "0 0 32px rgba(74,222,128,0.2), inset 0 0 24px rgba(74,222,128,0.05)", duration: 0.3 });
-            }}
-            onMouseLeave={e => {
-              gsap.to(e.currentTarget, { scale: 1, duration: 0.3, ease: "power2.inOut" });
-              gsap.to(e.currentTarget, { boxShadow: "none", duration: 0.3 });
-            }}
-          >
-            <span className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500"
-              style={{ background: "linear-gradient(90deg, transparent, rgba(74,222,128,0.07), transparent)" }} />
-            <span className="relative z-10 flex items-center gap-4">
-              <span className="transition-colors duration-300" style={{ color: "rgba(74,222,128,0.5)" }}>◄</span>
-              Back to Set
-              <span className="transition-colors duration-300" style={{ color: "rgba(74,222,128,0.5)" }}>►</span>
-            </span>
-          </button>
+          <span className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500"
+            style={{ background: "linear-gradient(90deg, transparent, rgba(74,222,128,0.07), transparent)" }} />
+          <span className="relative z-10 flex items-center gap-4">
+            <span className="transition-colors duration-300" style={{ color: "rgba(74,222,128,0.5)" }}>◄</span>
+            Back to Set
+            <span className="transition-colors duration-300" style={{ color: "rgba(74,222,128,0.5)" }}>►</span>
+          </span>
         </a>
 
       </div>
