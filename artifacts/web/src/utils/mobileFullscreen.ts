@@ -29,9 +29,11 @@ export function openMobileLandscapeVideo(url: string): void {
 
   if (!embedUrl) return;
 
-  /* Lock body scroll */
+  /* Lock body scroll — save scroll position BEFORE setting position:fixed
+     because iOS Safari loses scrollY the moment we apply position:fixed */
   const prevOverflow = document.body.style.overflow;
   const prevPosition = document.body.style.position;
+  const prevScrollY  = window.scrollY;
   document.body.style.overflow = "hidden";
   document.body.style.position = "fixed";
   document.body.style.width = "100%";
@@ -87,6 +89,8 @@ export function openMobileLandscapeVideo(url: string): void {
     document.body.style.overflow = prevOverflow;
     document.body.style.position = prevPosition;
     document.body.style.width = "";
+    /* Restore the scroll position that was lost when position:fixed was set */
+    window.scrollTo(0, prevScrollY);
     overlay.remove();
   };
 
