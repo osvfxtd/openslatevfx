@@ -82,12 +82,14 @@ export default function NotFound() {
   useEffect(() => {
     const el = scanRef.current;
     if (!el) return;
-    gsap.to(el, { y: "100vh", duration: 3.8, ease: "none", repeat: -1, delay: 1 });
+    const tween = gsap.to(el, { y: "100vh", duration: 3.8, ease: "none", repeat: -1, delay: 1 });
+    return () => { tween.kill(); };
   }, []);
 
   /* ── entrance timeline ── */
   useEffect(() => {
     const tl = gsap.timeline({ delay: 0.2 });
+    let glowTween: gsap.core.Tween | null = null;
 
     if (clapRef.current) {
       gsap.set(clapRef.current, { rotateX: -60, transformOrigin: "bottom center", opacity: 1 });
@@ -98,7 +100,7 @@ export default function NotFound() {
     }
     if (num404Ref.current) {
       tl.fromTo(num404Ref.current, { opacity: 0, scale: 1.08 }, { opacity: 1, scale: 1, duration: 0.6, ease: "power2.out" }, 0.2);
-      gsap.to(num404Ref.current, {
+      glowTween = gsap.to(num404Ref.current, {
         textShadow: "0 0 40px rgba(74,222,128,0.55), 0 0 90px rgba(74,222,128,0.25), 0 0 160px rgba(74,222,128,0.1)",
         duration: 2.2, ease: "sine.inOut", repeat: -1, yoyo: true, delay: 1
       });
@@ -107,6 +109,11 @@ export default function NotFound() {
     if (below.length) {
       tl.fromTo(below, { opacity: 0, y: 20 }, { opacity: 1, y: 0, stagger: 0.12, duration: 0.65, ease: "power3.out" }, 0.55);
     }
+
+    return () => {
+      tl.kill();
+      glowTween?.kill();
+    };
   }, []);
 
   return (
