@@ -30,6 +30,12 @@
   50%      { opacity: 1.0; }
 }
 
+/* ── Mobile CSS-only background breathing (used by DarkBackground mobile fallback) ── */
+@keyframes mobile-bg-breathe {
+  0%,100% { opacity: 0.80; transform: scale(1); }
+  50%      { opacity: 1.0;  transform: scale(1.025); }
+}
+
 /* ── Glass specular sweep ── */
 @keyframes lg-specular {
   0%, 100% { opacity: 0.20; transform: translateX(-30%) skewX(-18deg); }
