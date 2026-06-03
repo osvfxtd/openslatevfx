@@ -182,7 +182,7 @@ const FeaturedVideoCard = memo(function FeaturedVideoCard({
         <div className="flex items-center justify-between mt-3">
           <div className="flex items-center gap-2">
             {project.client_logo ? (
-              <img src={project.client_logo} alt={project.client} className="h-4 object-contain max-w-[60px]" style={{ opacity: 1, filter: 'saturate(1.2) brightness(1.1) drop-shadow(0 0 10px rgba(255,255,255,0.18))' }} />
+              <img src={project.client_logo} alt={project.client} className="h-4 object-contain max-w-[60px]" style={{ opacity: 1, filter: 'saturate(1.2) brightness(1.1) drop-shadow(0 0 10px rgba(255,255,255,0.18))' }} onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }} />
             ) : (
               <span className="text-white/45 text-sm font-subheading font-light">{project.client_display_text?.trim() || project.client}</span>
             )}
@@ -797,7 +797,7 @@ export default function Home() {
         <div className="max-w-6xl mx-auto px-6 grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
           <StatCounter target={200} suffix="+" label="Projects Delivered" />
           <StatCounter target={7} suffix="+" label="Years Experience" />
-          <StatCounter target={40} suffix="" label="Team Members" />
+          <StatCounter target={65} suffix="+" label="Team Members" />
           <StatCounter target={10} suffix="k+" label="Shots Delivered" />
         </div>
       </section>
