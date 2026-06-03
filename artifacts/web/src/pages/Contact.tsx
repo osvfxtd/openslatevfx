@@ -18,7 +18,7 @@ import { CONTACT_EMAIL, API_BASE } from "@/lib/constants";
 const contactSchema = z.object({
   name: z.string().min(2, "Name is required"),
   email: z.string().email("Invalid email address"),
-  mobile: z.string().regex(/^\+\d{1,4}[\s\-]?\d{4,15}$/, "Include country code, e.g. +91 9876543210"),
+  mobile: z.string().regex(/^\+\d{1,4}[\d\s\-]{4,15}$/, "Include country code, e.g. +91 9876543210"),
   company: z.string().optional(),
   project_type: z.nativeEnum(ContactInputProjectType).optional(),
   message: z.string().min(10, "Message must be at least 10 characters"),
