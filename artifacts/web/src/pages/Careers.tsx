@@ -34,7 +34,7 @@ function useJobs() {
 const applySchema = z.object({
   name: z.string().min(1, "Name is required"),
   email: z.string().email("Valid email is required"),
-  phone: z.string().regex(/^\+\d{1,4}[\s\-]?\d{4,15}$/, "Valid phone number required"),
+  phone: z.string().regex(/^\+\d{1,4}[\d\s\-]{4,15}$/, "Valid phone number required"),
   showreel_link: z.string().url("Must be a valid URL").optional().or(z.literal("")),
   notice_period: z.string().optional(),
 });
