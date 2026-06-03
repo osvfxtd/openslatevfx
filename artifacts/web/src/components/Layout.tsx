@@ -68,7 +68,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const backToTopRef = useRef<HTMLButtonElement>(null);
+  const backToTopRef    = useRef<HTMLButtonElement>(null);
+  const backToTopTlRef  = useRef<gsap.core.Timeline | null>(null);
 
   const handleBackToTop = () => {
     // ── Haptic feedback on mobile (Vibration API) ──────────────────
@@ -78,8 +79,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
     }
 
     // ── Button pulse animation ─────────────────────────────────────
+    // Kill any in-progress timeline from a previous rapid click before
+    // starting a new one so tweens never stack on the same element.
     if (backToTopRef.current) {
-      gsap.timeline()
+      backToTopTlRef.current?.kill();
+      backToTopTlRef.current = gsap.timeline()
         .to(backToTopRef.current, {
           scale: 0.82,
           duration: 0.1,
