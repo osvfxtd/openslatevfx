@@ -18,6 +18,8 @@ export const jobApplicationsTable = pgTable("job_applications", {
   created_at: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [
   index("job_applications_job_id_idx").on(table.job_id),
+  index("job_applications_is_read_idx").on(table.is_read),
+  index("job_applications_created_at_idx").on(table.created_at),
 ]);
 
 export const insertJobApplicationSchema = createInsertSchema(jobApplicationsTable).omit({ id: true, created_at: true });
