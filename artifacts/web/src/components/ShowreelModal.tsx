@@ -26,6 +26,7 @@ export function ShowreelModal({
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const releaseRef = useRef<(() => void) | null>(null);
+  const animTlRef = useRef<gsap.core.Timeline | null>(null);
 
   const { registerActiveVideo } = useMute();
   const [modalMuted, setModalMuted] = useState(false);
@@ -110,6 +111,9 @@ export function ShowreelModal({
     const close = closeRef.current;
     if (!overlay || !content) return;
 
+    /* Kill any in-progress animation before starting a new one */
+    animTlRef.current?.kill();
+
     if (isOpen) {
       document.body.style.overflow = "hidden";
 
@@ -121,8 +125,9 @@ export function ShowreelModal({
       gsap.set(content, { scale: 0.85, opacity: 0, rotateX: 8 });
       if (close) gsap.set(close, { opacity: 0, y: -20 });
 
-      const tl = gsap.timeline();
-      tl.to(overlay, { opacity: 1, duration: 0.4, ease: "power2.out" })
+      animTlRef.current = gsap.timeline();
+      animTlRef.current
+        .to(overlay, { opacity: 1, duration: 0.4, ease: "power2.out" })
         .to(content, { scale: 1, opacity: 1, rotateX: 0, duration: 0.6, ease: "expo.out" }, 0.1)
         .to(close, { opacity: 1, y: 0, duration: 0.3 }, 0.35);
 
@@ -138,7 +143,7 @@ export function ShowreelModal({
         });
       }
     } else {
-      const tl = gsap.timeline({
+      animTlRef.current = gsap.timeline({
         onComplete: () => {
           gsap.set(overlay, { display: "none" });
           document.body.style.overflow = "";
@@ -148,9 +153,17 @@ export function ShowreelModal({
           }
         },
       });
-      tl.to(content, { scale: 0.9, opacity: 0, duration: 0.35, ease: "power3.in" })
+      animTlRef.current
+        .to(content, { scale: 0.9, opacity: 0, duration: 0.35, ease: "power3.in" })
         .to(overlay, { opacity: 0, duration: 0.3, ease: "power2.in" }, 0.1);
     }
+
+    return () => {
+      /* Kill in-flight animation and restore scroll if we unmount mid-open */
+      animTlRef.current?.kill();
+      animTlRef.current = null;
+      document.body.style.overflow = "";
+    };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, isEmbed, videoSrc]);
 
