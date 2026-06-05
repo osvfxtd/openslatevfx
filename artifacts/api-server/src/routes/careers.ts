@@ -50,7 +50,7 @@ router.get("/", async (_req, res) => {
 const applySchema = z.object({
   name: z.string().min(1, "Name is required").max(200),
   email: z.string().email("Valid email is required").max(254),
-  phone: z.string().regex(/^\+\d{1,4}[\s\-]?\d{4,15}$/, "Valid phone number with country code required").max(25),
+  phone: z.string().regex(/^\+\d{1,4}[\d\s\-]{4,15}$/, "Valid phone number with country code required").max(25),
   showreel_link: z.string().url().optional().or(z.literal("")),
   notice_period: z.string().max(100).optional(),
 });
