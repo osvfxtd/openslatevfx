@@ -18,7 +18,7 @@ const contactLimiter = rateLimit({
 const contactSchema = z.object({
   name: z.string().min(1, "Name is required").max(200),
   email: z.string().email("Valid email is required").max(254),
-  mobile: z.string().regex(/^\+\d{1,4}[\s\-]?\d{4,15}$/, "Valid phone number with country code required").max(25),
+  mobile: z.string().regex(/^\+\d{1,4}[\d\s\-]{4,15}$/, "Valid phone number with country code required").max(25),
   company: z.string().max(200).optional(),
   project_type: z.enum(["film_tv", "advertising", "ai", "unreal", "web_series"]).optional(),
   message: z.string().min(1, "Message is required").max(5000),
