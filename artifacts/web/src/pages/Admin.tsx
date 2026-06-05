@@ -735,10 +735,11 @@ function ApplicationsTab({ token }: { token: string }) {
     if (!confirm("Delete this application? This cannot be undone.")) return;
     setDeletingId(id);
     try {
-      await fetch(`${BASE}/api/admin/applications/${id}`, {
+      const res = await fetch(`${BASE}/api/admin/applications/${id}`, {
         method: "DELETE",
         headers: { Authorization: `Bearer ${token}` },
       });
+      if (!res.ok) throw new Error(`Delete failed: ${res.status}`);
       queryClient.setQueryData<JobApplication[]>(["admin-applications"], (prev) =>
         prev ? prev.filter((a) => a.id !== id) : prev
       );
