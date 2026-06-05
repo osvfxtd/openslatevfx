@@ -49,7 +49,8 @@ function ReelModal({ url, title, onClose }: ReelModalProps) {
   useEffect(() => {
     const el = overlayRef.current;
     if (!el) return;
-    gsap.fromTo(el, { opacity: 0 }, { opacity: 1, duration: 0.35, ease: "power2.out" });
+    const tween = gsap.fromTo(el, { opacity: 0 }, { opacity: 1, duration: 0.35, ease: "power2.out" });
+    return () => { tween.kill(); };
   }, []);
 
   const handleClose = useCallback(() => {
@@ -146,7 +147,8 @@ function MobileReelModal({ url, onClose }: Omit<ReelModalProps, "title">) {
   useEffect(() => {
     const el = overlayRef.current;
     if (!el) return;
-    gsap.fromTo(el, { opacity: 0 }, { opacity: 1, duration: 0.28, ease: "power2.out" });
+    const tween = gsap.fromTo(el, { opacity: 0 }, { opacity: 1, duration: 0.28, ease: "power2.out" });
+    return () => { tween.kill(); };
   }, []);
 
   const handleClose = useCallback(() => {
