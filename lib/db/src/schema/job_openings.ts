@@ -1,4 +1,4 @@
-import { pgTable, serial, text, boolean, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, boolean, timestamp, index } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -14,7 +14,9 @@ export const jobOpeningsTable = pgTable("job_openings", {
   is_active: boolean("is_active").notNull().default(true),
   created_at: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updated_at: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-});
+}, (t) => [
+  index("job_openings_is_active_idx").on(t.is_active),
+]);
 
 export const insertJobOpeningSchema = createInsertSchema(jobOpeningsTable).omit({ id: true, created_at: true, updated_at: true });
 export type InsertJobOpening = z.infer<typeof insertJobOpeningSchema>;
