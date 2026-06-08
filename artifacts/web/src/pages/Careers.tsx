@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -109,14 +109,14 @@ function ApplyModal({ job, onClose }: { job: JobOpening; onClose: () => void }) 
     return () => clearTimeout(t);
   }, []);
 
-  const handleClose = () => {
+  const handleClose = useCallback(() => {
     if (isMobile) {
       setIsVisible(false);
       setTimeout(onClose, 320);
     } else {
       onClose();
     }
-  };
+  }, [isMobile, onClose]);
 
   const handleTouchStart = (e: React.TouchEvent) => {
     touchStartY.current = e.touches[0].clientY;
@@ -145,7 +145,7 @@ function ApplyModal({ job, onClose }: { job: JobOpening; onClose: () => void }) 
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") handleClose(); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [isVisible, dragOffset]);
+  }, [handleClose, isVisible, dragOffset]);
 
   const sheetStyle: React.CSSProperties = {
     background: "linear-gradient(160deg, rgba(255,255,255,0.13) 0%, rgba(255,255,255,0.07) 60%, rgba(160,185,255,0.04) 100%)",
