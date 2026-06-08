@@ -655,7 +655,7 @@ function loadAppFlaggedIds(): Set<number> {
   } catch { return new Set(); }
 }
 
-function ApplicationsTab({ token }: { token: string }) {
+function ApplicationsTab({ token, onSessionExpired }: { token: string; onSessionExpired: () => void }) {
   const queryClient = useQueryClient();
   const toast = useToast();
   const [expandedId, setExpandedId] = useState<number | null>(null);
@@ -685,6 +685,7 @@ function ApplicationsTab({ token }: { token: string }) {
       const res = await fetch(`${BASE}/api/admin/applications`, {
         headers: { Authorization: `Bearer ${token}` },
       });
+      if (res.status === 401) { onSessionExpired(); return []; }
       if (!res.ok) throw new Error("Failed to fetch applications");
       return res.json();
     },
@@ -4058,7 +4059,7 @@ function AdminDashboard({ token, onLogout }: { token: string; onLogout: () => vo
       {activeTab === "works" && <WorksTab token={token} onSessionExpired={onLogout} />}
       {activeTab === "services" && <ServicesTab token={token} onSessionExpired={onLogout} />}
       {activeTab === "jobs" && <JobsTab token={token} onSessionExpired={onLogout} />}
-      {activeTab === "applications" && <ApplicationsTab token={token} />}
+      {activeTab === "applications" && <ApplicationsTab token={token} onSessionExpired={onLogout} />}
       {activeTab === "settings" && <SettingsTab token={token} onSessionExpired={onLogout} />}
       {activeTab === "audit" && <AuditLogTab token={token} />}
     </div>
