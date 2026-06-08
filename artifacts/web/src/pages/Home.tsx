@@ -22,8 +22,6 @@ import { TiltCard } from "@/components/TiltCard";
 import { useSiteSettings } from "@/hooks/useSiteData";
 import { useSEO } from "@/hooks/useSEO";
 
-gsap.registerPlugin(ScrollTrigger);
-
 /* ── Split text into per-character spans ── */
 function SplitChars({ text, className }: { text: string; className?: string }) {
   return (
