@@ -62,8 +62,27 @@ config({ path: resolve(__dirname, "../../../.env") });
 const { default: app } = await import("./app.js");
 const { db } = await import("@workspace/db");
 const { seedAndLog } = await import("@workspace/db");
+const { sql } = await import("drizzle-orm");
 
 await seedAndLog(db, "api-server:boot");
+
+async function purgeOldAuditLogs(): Promise<void> {
+  try {
+    const result = await db.execute(
+      sql`DELETE FROM audit_logs WHERE created_at < NOW() - INTERVAL '3 months'`
+    );
+    const deleted = (result as unknown as { rowCount?: number }).rowCount ?? 0;
+    if (deleted > 0) {
+      console.log(`[retention] Purged ${deleted} audit log entries older than 3 months.`);
+    }
+  } catch (err) {
+    console.error("[retention] Audit log purge failed:", err instanceof Error ? err.message : err);
+  }
+}
+
+await purgeOldAuditLogs();
+const TWENTY_FOUR_HOURS = 24 * 60 * 60 * 1000;
+setInterval(purgeOldAuditLogs, TWENTY_FOUR_HOURS).unref();
 
 const rawPort = process.env["PORT"];
 
