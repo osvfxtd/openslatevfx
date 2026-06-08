@@ -71,7 +71,6 @@ export interface Service {
   title: string;
   description: string;
   features: string[];
-  price_from: number;
   created_at: string;
 }
 
