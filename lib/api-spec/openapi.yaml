@@ -381,8 +381,6 @@ components:
           type: array
           items:
             type: string
-        price_from:
-          type: integer
         created_at:
           type: string
       required:
@@ -391,7 +389,6 @@ components:
         - title
         - description
         - features
-        - price_from
         - created_at
 
     ContactInput:
