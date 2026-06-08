@@ -36,13 +36,13 @@ export const projectsTable = pgTable("projects", {
   video_aspect_ratio: text("video_aspect_ratio"),
   is_featured: boolean("is_featured").notNull().default(false),
   created_at: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updated_at: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => ({
-  categoryIdx: index("projects_category_idx").on(t.category),
   featuredIdx: index("projects_is_featured_idx").on(t.is_featured),
   createdAtIdx: index("projects_created_at_idx").on(t.created_at.desc()),
   categoryFeaturedIdx: index("projects_category_featured_idx").on(t.category, t.is_featured),
 }));
 
-export const insertProjectSchema = createInsertSchema(projectsTable).omit({ id: true, created_at: true });
+export const insertProjectSchema = createInsertSchema(projectsTable).omit({ id: true, created_at: true, updated_at: true });
 export type InsertProject = z.infer<typeof insertProjectSchema>;
 export type Project = typeof projectsTable.$inferSelect;
