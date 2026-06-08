@@ -63,7 +63,7 @@ async function logAudit(
       action,
       actor: "admin",
       ip_address: req ? getClientIp(req) : null,
-      details: details ? JSON.stringify(details) : null,
+      details: details ?? null,
     });
   } catch (err) {
     console.error("Audit log failed:", err);
@@ -552,7 +552,7 @@ router.put("/services/:id", requireAuth, async (req, res) => {
   if (isNaN(id)) { res.status(400).json({ error: "Invalid service ID" }); return; }
   const parsed = serviceUpdateSchema.safeParse(req.body);
   if (!parsed.success) { res.status(400).json({ error: "Validation failed", details: parsed.error.flatten() }); return; }
-  const [service] = await db.update(servicesTable).set(parsed.data).where(eq(servicesTable.id, id)).returning();
+  const [service] = await db.update(servicesTable).set({ ...parsed.data, updated_at: new Date() }).where(eq(servicesTable.id, id)).returning();
   if (!service) { res.status(404).json({ error: "Service not found" }); return; }
   res.json(service);
 });
@@ -623,7 +623,7 @@ router.put("/projects/:id", requireAuth, async (req, res) => {
   const data = { ...parsed.data };
   if (data.client_display_text?.trim()) data.client = "";
   try {
-    const [project] = await db.update(projectsTable).set(data).where(eq(projectsTable.id, id)).returning();
+    const [project] = await db.update(projectsTable).set({ ...data, updated_at: new Date() }).where(eq(projectsTable.id, id)).returning();
     if (!project) { res.status(404).json({ error: "Project not found" }); return; }
     res.json(project);
   } catch (err: unknown) {
