@@ -168,14 +168,14 @@ export default function ProjectDetail() {
     title: project?.title
       ? `${project.title} — Open Slate VFX`
       : "Project — Open Slate VFX",
-    description: project?.description
-      ? project.description.slice(0, 160)
+    description: project?.highlights
+      ? project.highlights.slice(0, 160)
       : "Explore this VFX project by Open Slate — a Pune-Based VFX Studio for Films, Ads & Brands.",
     ogTitle: project?.title
       ? `${project.title} — Open Slate VFX`
       : "Open Slate VFX Project",
-    ogDescription: project?.description
-      ? project.description.slice(0, 200)
+    ogDescription: project?.highlights
+      ? project.highlights.slice(0, 200)
       : undefined,
     ogType: "article",
     canonicalPath: slug ? `/work/${slug}` : "/work",
@@ -214,7 +214,7 @@ export default function ProjectDetail() {
           "@type": "VideoObject",
           name: project.title,
           description:
-            project.description?.slice(0, 200) ??
+            project.highlights?.slice(0, 200) ??
             `${project.title} — VFX by Open Slate`,
           thumbnailUrl: project.poster_url ?? `https://openslatevfx.com/images/mission-room.png`,
           uploadDate: project.created_at ?? new Date().toISOString(),
