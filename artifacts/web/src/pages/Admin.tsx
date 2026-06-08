@@ -112,8 +112,8 @@ const LOCKOUT_DURATION_MS = 10 * 60 * 1000;
 
 function useLoginLockout() {
   const getState = () => {
-    const lockedUntil = parseInt(sessionStorage.getItem(LOCKOUT_KEY) ?? "0", 10);
-    const fails = parseInt(sessionStorage.getItem(FAIL_KEY) ?? "0", 10);
+    const lockedUntil = parseInt(localStorage.getItem(LOCKOUT_KEY) ?? "0", 10);
+    const fails = parseInt(localStorage.getItem(FAIL_KEY) ?? "0", 10);
     return { lockedUntil, fails };
   };
 
@@ -129,8 +129,8 @@ function useLoginLockout() {
       } else {
         setSecondsLeft(0);
         if (lockedUntil > 0) {
-          sessionStorage.removeItem(LOCKOUT_KEY);
-          sessionStorage.removeItem(FAIL_KEY);
+          localStorage.removeItem(LOCKOUT_KEY);
+          localStorage.removeItem(FAIL_KEY);
           setState({ lockedUntil: 0, fails: 0 });
         }
       }
@@ -143,10 +143,10 @@ function useLoginLockout() {
   const recordFailure = () => {
     const { fails } = getState();
     const newFails = fails + 1;
-    sessionStorage.setItem(FAIL_KEY, String(newFails));
+    localStorage.setItem(FAIL_KEY, String(newFails));
     if (newFails >= MAX_ATTEMPTS) {
       const lockedUntil = Date.now() + LOCKOUT_DURATION_MS;
-      sessionStorage.setItem(LOCKOUT_KEY, String(lockedUntil));
+      localStorage.setItem(LOCKOUT_KEY, String(lockedUntil));
       setState({ lockedUntil, fails: newFails });
     } else {
       setState({ lockedUntil: 0, fails: newFails });
@@ -154,8 +154,8 @@ function useLoginLockout() {
   };
 
   const clearFailures = () => {
-    sessionStorage.removeItem(LOCKOUT_KEY);
-    sessionStorage.removeItem(FAIL_KEY);
+    localStorage.removeItem(LOCKOUT_KEY);
+    localStorage.removeItem(FAIL_KEY);
     setState({ lockedUntil: 0, fails: 0 });
   };
 
