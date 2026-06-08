@@ -21,7 +21,7 @@ const contactSchema = z.object({
   mobile: z.string().regex(/^\+\d{1,4}[\d\s\-]{4,15}$/, "Valid phone number with country code required").max(25),
   company: z.string().max(200).optional(),
   project_type: z.enum(["film_tv", "advertising", "ai", "unreal", "web_series"]).optional(),
-  message: z.string().min(1, "Message is required").max(5000),
+  message: z.string().min(10, "Message must be at least 10 characters").max(5000),
   _trap: z.string().optional(),
 });
 
