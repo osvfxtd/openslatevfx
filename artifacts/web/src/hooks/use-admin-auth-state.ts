@@ -110,12 +110,15 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
       signal: controller.signal,
     })
       .then(res => {
-        if (!res.ok) logout();
+        // Only a definitive 401 means the token is invalid — other errors
+        // (5xx, transient network issues) should NOT log the admin out.
+        if (res.status === 401) logout();
       })
       .catch((err) => {
-        // Ignore abort errors — they are intentional on cleanup
+        // Ignore abort errors — they are intentional on cleanup.
+        // All other errors (network down, server unavailable) are transient;
+        // do not logout the admin just because the server is momentarily unreachable.
         if (err instanceof DOMException && err.name === "AbortError") return;
-        logout();
       });
     return () => { controller.abort(); };
   }, [token, logout]);
