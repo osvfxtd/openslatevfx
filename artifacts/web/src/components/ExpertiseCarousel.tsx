@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowRight, Play, ArrowLeft, X } from "lucide-react";
-import { useServices } from "@/hooks/useSiteData";
+import { useServicesQuery } from "@/hooks/useSiteData";
 import { usePageTransition } from "@/components/PageTransition";
 import {
   isYouTube, getYouTubeId, getYouTubeEmbedUrl,
@@ -229,7 +229,7 @@ function MobileReelModal({ url, onClose }: Omit<ReelModalProps, "title">) {
 }
 
 export function ExpertiseCarousel() {
-  const services = useServices();
+  const { services, isLoading, isError } = useServicesQuery();
   const { navigateTo } = usePageTransition();
   const [isMobile, setIsMobile] = useState(() => typeof window !== "undefined" && window.innerWidth < 768);
 
@@ -485,7 +485,42 @@ export function ExpertiseCarousel() {
     };
   }, [services]);
 
-  if (services.length === 0) return null;
+  /* Show skeleton while API is fetching — prevents the section from
+     disappearing in production when VITE_API_URL is not yet resolved */
+  if (isLoading) {
+    return (
+      <section style={{ background: "#030303", padding: "80px 0" }}>
+        <div style={{ maxWidth: 1200, margin: "0 auto", padding: "0 32px" }}>
+          <div style={{ marginBottom: 40 }}>
+            <div className="animate-pulse" style={{ width: 80, height: 10, background: "rgba(255,255,255,0.08)", borderRadius: 4, marginBottom: 12 }} />
+            <div className="animate-pulse" style={{ width: 280, height: 40, background: "rgba(255,255,255,0.07)", borderRadius: 6 }} />
+          </div>
+          <div style={{ display: "flex", gap: 24 }}>
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="animate-pulse" style={{ flex: "0 0 70vw", maxWidth: 640, height: "56vw", maxHeight: 420, background: "rgba(255,255,255,0.05)", borderRadius: 16, border: "1px solid rgba(255,255,255,0.07)" }} />
+            ))}
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  /* Error or genuinely empty — show the heading so the section is never
+     completely invisible, matching Featured Work's graceful degradation */
+  if (isError || services.length === 0) {
+    return (
+      <section style={{ background: "#030303", padding: "80px 0 40px" }}>
+        <div style={{ maxWidth: 1200, margin: "0 auto", padding: "0 32px" }}>
+          <span style={{ display: "block", fontSize: 9, fontWeight: 500, letterSpacing: "0.5em", textTransform: "uppercase", color: "rgba(255,255,255,0.35)", marginBottom: 8 }}>
+            Disciplines
+          </span>
+          <h2 style={{ fontFamily: "inherit", fontSize: "clamp(2rem,6vw,3.5rem)", letterSpacing: "0.12em", color: "#fff", lineHeight: 0.92, margin: 0 }}>
+            AREAS OF <span style={{ color: "hsl(var(--primary))" }}>EXPERTISE</span>
+          </h2>
+        </div>
+      </section>
+    );
+  }
 
   /* ─── Mobile layout — premium featured-card style ─────────────── */
   if (isMobile) {
