@@ -421,20 +421,27 @@ export function ExpertiseCarousel() {
     const header   = headerRef.current;
     const card0    = cardRefs.current[0];
 
+    /* ── Section reveal sweep (entry animation, fires once) ── */
+    let sweepFallback: ReturnType<typeof setTimeout> | null = null;
+
     if (scanline && mask && header && card0) {
       const sectionH = pinRef.current?.offsetHeight ?? window.innerHeight;
 
       gsap.set(mask,     { scaleY: 1, transformOrigin: "top", opacity: 1 });
       gsap.set(scanline, { y: 0, opacity: 1 });
-      gsap.set(header,   { opacity: 0, y: 24 });
-      gsap.set(card0,    { opacity: 0, scale: 0.92 });
+      /* FIX: header and card0 stay at their default opacity:1 so content is
+         always visible even if the sweep trigger misfires in production.
+         The black mask overlay still hides them visually until it sweeps away. */
 
       const sweepDur = 0.88;
 
       gsap.timeline({
         scrollTrigger: {
           trigger : section,
-          start   : "top 78%",
+          /* FIX: "top 95%" fires as soon as the section's top edge enters
+             the viewport — much more reliable than "top 78%" which could be
+             skipped if the page loads mid-scroll or layout differs in prod. */
+          start   : "top 95%",
           once    : true,
         },
         defaults: { ease: "power2.inOut" },
@@ -445,6 +452,17 @@ export function ExpertiseCarousel() {
         .to(card0,    { opacity: 1, scale: 1, duration: 0.55, ease: "expo.out" }, sweepDur * 0.42)
         .to(header,   { opacity: 1, y: 0, duration: 0.5, ease: "expo.out" }, sweepDur * 0.58)
         .to(scanline, { opacity: 0, duration: 0.22, ease: "power1.in" }, sweepDur * 0.86);
+
+      /* FIX: Hard fallback — if the sweep trigger somehow never fires
+         (e.g. section already past trigger point when GSAP initialises),
+         force the mask away after 1.5 s so content is never permanently hidden. */
+      sweepFallback = setTimeout(() => {
+        if (!mask || mask.style.display === "none") return;
+        gsap.to(mask,     { scaleY: 0, duration: 0.4, ease: "power2.inOut" });
+        gsap.to(scanline, { opacity: 0, duration: 0.3, ease: "power1.in", onComplete: () => { gsap.set(mask, { display: "none" }); } });
+        gsap.to(card0,    { opacity: 1, scale: 1, duration: 0.4, ease: "expo.out" });
+        gsap.to(header,   { opacity: 1, y: 0, duration: 0.4, ease: "expo.out" });
+      }, 1500);
     }
 
     /* ── Debounced resize handler ── */
@@ -466,14 +484,22 @@ export function ExpertiseCarousel() {
     window.addEventListener("resize", onResize);
 
     return () => {
+      if (sweepFallback) clearTimeout(sweepFallback);
       clearTimeout(resizeTimer);
       tl.scrollTrigger?.kill();
       tl.kill();
       window.removeEventListener("resize", onResize);
     };
-  }, [services]);
+  }, [services, isMobile]);
 
-  if (services.length === 0) return null;
+  /* FIX: Instead of returning null (which collapses the section to zero
+     height and causes the page to reflow when data eventually loads),
+     render a full-height placeholder. With the App.tsx prefetch this
+     resolves almost instantly, but the placeholder guarantees correct
+     scroll position even on a slow connection. */
+  if (services.length === 0) {
+    return <div style={{ height: "100vh", background: "#000" }} />;
+  }
 
   /* ─── Mobile layout — premium featured-card style ─────────────── */
   if (isMobile) {
