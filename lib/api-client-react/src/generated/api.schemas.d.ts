@@ -38,16 +38,15 @@ export interface Project {
     client_display_mode?: ProjectClientDisplayMode;
     client_display_text?: string | null;
     year: number;
-    description?: string | null;
-    highlights?: string;
+    highlights: string;
     vfx_supervisor: string;
-    vfx_producer?: string;
-    shot_count?: number | null;
-    awards: string[];
+    vfx_producer?: string | null;
     video_url: string;
     poster_url?: string | null;
+    video_aspect_ratio?: string | null;
     is_featured: boolean;
     created_at: string;
+    updated_at: string;
 }
 export interface ProjectsResponse {
     data: Project[];
@@ -62,7 +61,12 @@ export interface Service {
     title: string;
     description: string;
     features: string[];
+    video_url?: string | null;
+    poster_url?: string | null;
+    carousel_tag?: string | null;
+    display_order: number;
     created_at: string;
+    updated_at: string;
 }
 export type ContactInputProjectType = (typeof ContactInputProjectType)[keyof typeof ContactInputProjectType];
 export declare const ContactInputProjectType: {
