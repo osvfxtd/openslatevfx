@@ -89,6 +89,7 @@ function ReelModal({ url, title, onClose }: ReelModalProps) {
       >
         <button
           onClick={handleClose}
+          aria-label="Go back"
           style={{
             display: "flex", alignItems: "center", gap: 8,
             background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.12)",
@@ -107,11 +108,12 @@ function ReelModal({ url, title, onClose }: ReelModalProps) {
         </span>
         <button
           onClick={handleClose}
+          aria-label="Close"
           style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 36, height: 36, background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.10)", borderRadius: "50%", cursor: "pointer", color: "rgba(255,255,255,0.55)", transition: "background 0.2s ease" }}
           onMouseEnter={e => { e.currentTarget.style.background = "rgba(255,255,255,0.12)"; }}
           onMouseLeave={e => { e.currentTarget.style.background = "rgba(255,255,255,0.05)"; }}
         >
-          <X size={14} />
+          <X size={14} aria-hidden="true" />
         </button>
       </div>
       <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", padding: "24px" }}>
@@ -282,6 +284,10 @@ export function ExpertiseCarousel() {
         video.pause();
       }
     });
+    return () => {
+      // Pause all videos on unmount or when the services list changes
+      mediaRefs.current.forEach((video) => { if (video && !video.paused) video.pause(); });
+    };
   }, [services]);
 
   useEffect(() => {
@@ -493,6 +499,8 @@ export function ExpertiseCarousel() {
             {services.map((item, i) => (
               <div
                 key={item.slug}
+                role="button"
+                tabIndex={0}
                 className="group relative overflow-hidden cursor-pointer"
                 style={{
                   height: "clamp(310px, 82vw, 390px)",
@@ -501,6 +509,8 @@ export function ExpertiseCarousel() {
                   boxShadow: "0 12px 40px rgba(0,0,0,0.7), 0 2px 6px rgba(0,0,0,0.5)",
                 }}
                 onClick={() => navigateTo(`/work?category=${item.slug.replace(/-/g, "_")}`)}
+                onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); navigateTo(`/work?category=${item.slug.replace(/-/g, "_")}`); } }}
+                aria-label={`View ${item.title} projects`}
               >
                 {/* Full-card background — static poster image on mobile (more reliable than iframe video) */}
                 <div className="absolute inset-0 bg-[#0a0a0a]">
@@ -641,7 +651,7 @@ export function ExpertiseCarousel() {
       <div
         ref={pinRef}
         className="relative w-full overflow-hidden"
-        style={{ height: "100vh", backgroundColor: "#030303" }}
+        style={{ height: "100vh", backgroundColor: "transparent" }}
       >
         <div className="absolute inset-0 pointer-events-none z-0" style={{ background: "transparent" }} />
 
@@ -816,24 +826,33 @@ export function ExpertiseCarousel() {
                       });
                       return (
                         <div className="absolute inset-0 overflow-hidden pointer-events-none">
-                          <iframe
-                            src={gumletSrc}
-                            referrerPolicy="origin"
-                            allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture; fullscreen"
-                            onLoad={() => markIframeLoaded(i)}
-                            style={{
-                              position: "absolute",
-                              top: "50%",
-                              left: "50%",
-                              transform: "translate(-50%, -50%)",
-                              width: "max(100%, 177.78vh)",
-                              height: "max(100%, 56.25vw)",
-                              border: "none",
-                              pointerEvents: "none",
-                              opacity: iframeVisible.has(i) ? 1 : 0,
-                              transition: "opacity 0.6s ease",
-                            }}
-                          />
+                          {/* 16:9 wrapper that always covers the card — object-fit:cover equivalent for iframes.
+                              Card is 70vw × 74vh (slightly taller than 16:9), so we expand the width
+                              to maintain ratio and clip the sides, avoiding all black bars. */}
+                          <div style={{
+                            position: "absolute",
+                            top: "50%",
+                            left: "50%",
+                            transform: "translate(-50%, -50%)",
+                            width: `max(100%, calc(74vh * 16 / 9))`,
+                            height: `max(100%, calc(${CARD_VW}vw * 9 / 16))`,
+                          }}>
+                            <iframe
+                              src={gumletSrc}
+                              referrerPolicy="origin"
+                              allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture; fullscreen"
+                              onLoad={() => markIframeLoaded(i)}
+                              style={{
+                                width: "100%",
+                                height: "100%",
+                                border: "none",
+                                pointerEvents: "none",
+                                display: "block",
+                                opacity: iframeVisible.has(i) ? 1 : 0,
+                                transition: "opacity 0.6s ease",
+                              }}
+                            />
+                          </div>
                         </div>
                       );
                     })()
