@@ -415,6 +415,37 @@ export function ExpertiseCarousel() {
 
     let tl = buildAll();
 
+    /* ── Refresh ScrollTrigger after layout and font loading ──────────────
+       In production (Vercel CDN), web fonts load AFTER GSAP has already
+       measured section positions. Font rendering shifts the layout, making
+       the pin trigger engage at the wrong scroll offset — the carousel
+       appears to do nothing when the user scrolls.
+
+       Fix 1: double-rAF ensures at least two browser paint cycles have
+       passed so GSAP re-measures with the final rendered layout.
+
+       Fix 2: document.fonts.ready waits for every web font to be fully
+       loaded before refreshing — catches any late font-induced layout
+       shifts that the first rAF might miss on slower connections.
+
+       Both calls are idempotent and safe — invalidateOnRefresh:true on the
+       pin trigger guarantees it recalculates correctly on each refresh. */
+    let rafId1 = 0;
+    let rafId2 = 0;
+    rafId1 = requestAnimationFrame(() => {
+      rafId2 = requestAnimationFrame(() => {
+        ScrollTrigger.refresh();
+      });
+    });
+    let fontsRefreshDone = false;
+    if (typeof document !== "undefined" && document.fonts?.ready) {
+      document.fonts.ready.then(() => {
+        if (fontsRefreshDone) return;
+        fontsRefreshDone = true;
+        ScrollTrigger.refresh();
+      });
+    }
+
     /* ── Section reveal sweep (entry animation, fires once) ── */
     const scanline = scanlineRef.current;
     const mask     = maskRef.current;
@@ -486,6 +517,9 @@ export function ExpertiseCarousel() {
     return () => {
       if (sweepFallback) clearTimeout(sweepFallback);
       clearTimeout(resizeTimer);
+      cancelAnimationFrame(rafId1);
+      cancelAnimationFrame(rafId2);
+      fontsRefreshDone = true;
       tl.scrollTrigger?.kill();
       tl.kill();
       window.removeEventListener("resize", onResize);
