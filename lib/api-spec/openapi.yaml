@@ -306,28 +306,26 @@ components:
           nullable: true
         year:
           type: integer
-        description:
-          type: string
         highlights:
           type: string
         vfx_supervisor:
           type: string
         vfx_producer:
           type: string
-        shot_count:
-          type: integer
-        awards:
-          type: array
-          items:
-            type: string
+          nullable: true
         video_url:
           type: string
         poster_url:
           type: string
           nullable: true
+        video_aspect_ratio:
+          type: string
+          nullable: true
         is_featured:
           type: boolean
         created_at:
+          type: string
+        updated_at:
           type: string
       required:
         - id
@@ -336,13 +334,12 @@ components:
         - category
         - client
         - year
-        - description
+        - highlights
         - vfx_supervisor
-        - shot_count
-        - awards
         - video_url
         - is_featured
         - created_at
+        - updated_at
 
     ProjectsResponse:
       type: object
@@ -381,7 +378,20 @@ components:
           type: array
           items:
             type: string
+        video_url:
+          type: string
+          nullable: true
+        poster_url:
+          type: string
+          nullable: true
+        carousel_tag:
+          type: string
+          nullable: true
+        display_order:
+          type: integer
         created_at:
+          type: string
+        updated_at:
           type: string
       required:
         - id
@@ -389,7 +399,9 @@ components:
         - title
         - description
         - features
+        - display_order
         - created_at
+        - updated_at
 
     ContactInput:
       type: object
