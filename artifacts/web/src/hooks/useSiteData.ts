@@ -77,8 +77,3 @@ export function useTeamMembersQuery() {
 export function useServices(): ServiceItem[] {
   return useJson<ServiceItem[]>("/api/services", []);
 }
-
-export function useServicesQuery() {
-  const { data, isLoading, isError } = useJsonQuery<ServiceItem[]>("/api/services");
-  return { services: data ?? [], isLoading, isError };
-}
