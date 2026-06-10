@@ -12,5 +12,10 @@ export interface Service {
   title: string;
   description: string;
   features: string[];
+  video_url?: string | null;
+  poster_url?: string | null;
+  carousel_tag?: string | null;
+  display_order: number;
   created_at: string;
+  updated_at: string;
 }
