@@ -18,14 +18,13 @@ export interface Project {
   client_display_mode?: ProjectClientDisplayMode;
   client_display_text?: string | null;
   year: number;
-  description?: string | null;
-  highlights?: string;
+  highlights: string;
   vfx_supervisor: string;
-  vfx_producer?: string;
-  shot_count?: number | null;
-  awards: string[];
+  vfx_producer?: string | null;
   video_url: string;
   poster_url?: string | null;
+  video_aspect_ratio?: string | null;
   is_featured: boolean;
   created_at: string;
+  updated_at: string;
 }
