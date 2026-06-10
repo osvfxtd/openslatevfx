@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowRight, Play, ArrowLeft, X } from "lucide-react";
-import { useServicesQuery } from "@/hooks/useSiteData";
+import { useServices } from "@/hooks/useSiteData";
 import { usePageTransition } from "@/components/PageTransition";
 import {
   isYouTube, getYouTubeId, getYouTubeEmbedUrl,
@@ -229,7 +229,7 @@ function MobileReelModal({ url, onClose }: Omit<ReelModalProps, "title">) {
 }
 
 export function ExpertiseCarousel() {
-  const { services, isLoading, isError } = useServicesQuery();
+  const services = useServices();
   const { navigateTo } = usePageTransition();
   const [isMobile, setIsMobile] = useState(() => typeof window !== "undefined" && window.innerWidth < 768);
 
@@ -415,37 +415,31 @@ export function ExpertiseCarousel() {
       if (i > 0) gsap.set(t, { y: 40, opacity: 0 });
     });
 
-    /* ── Section reveal sweep (entry animation, fires once) ──
-     * MUST be created BEFORE buildAll() so the trigger position is
-     * measured before GSAP inserts its pin-spacer into sectionRef,
-     * which would otherwise inflate the section's bounding rect and
-     * cause the trigger to fire at the wrong scroll offset on large
-     * screens (e.g. 1440px+ viewports). */
+    let tl = buildAll();
+
+    /* ── Section reveal sweep (entry animation, fires once) ── */
     const scanline = scanlineRef.current;
     const mask     = maskRef.current;
     const header   = headerRef.current;
     const card0    = cardRefs.current[0];
 
-    let revealTl: gsap.core.Timeline | null = null;
-
     if (scanline && mask && header && card0) {
       const sectionH = pinRef.current?.offsetHeight ?? window.innerHeight;
 
-      gsap.set(mask,     { display: "block", scaleY: 1, transformOrigin: "top", opacity: 1 });
+      gsap.set(mask,     { scaleY: 1, transformOrigin: "top", opacity: 1 });
       gsap.set(scanline, { y: 0, opacity: 1 });
       gsap.set(header,   { opacity: 0, y: 24 });
       gsap.set(card0,    { opacity: 0, scale: 0.92 });
 
       const sweepDur = 0.88;
 
-      revealTl = gsap.timeline({
+      gsap.timeline({
         scrollTrigger: {
-          trigger            : section,
-          start              : "top 78%",
-          once               : true,
-          invalidateOnRefresh: true,
+          trigger : section,
+          start   : "top 78%",
+          once    : true,
         },
-        defaults  : { ease: "power2.inOut" },
+        defaults: { ease: "power2.inOut" },
         onComplete: () => { gsap.set(mask, { display: "none" }); },
       })
         .to(scanline, { y: -(sectionH + 4), duration: sweepDur }, 0)
@@ -454,8 +448,6 @@ export function ExpertiseCarousel() {
         .to(header,   { opacity: 1, y: 0, duration: 0.5, ease: "expo.out" }, sweepDur * 0.58)
         .to(scanline, { opacity: 0, duration: 0.22, ease: "power1.in" }, sweepDur * 0.86);
     }
-
-    let tl = buildAll();
 
     /* ── Debounced resize handler ── */
     let resizeTimer: ReturnType<typeof setTimeout>;
@@ -477,50 +469,13 @@ export function ExpertiseCarousel() {
 
     return () => {
       clearTimeout(resizeTimer);
-      revealTl?.scrollTrigger?.kill();
-      revealTl?.kill();
       tl.scrollTrigger?.kill();
       tl.kill();
       window.removeEventListener("resize", onResize);
     };
   }, [services]);
 
-  /* Show skeleton while API is fetching — prevents the section from
-     disappearing in production when VITE_API_URL is not yet resolved */
-  if (isLoading) {
-    return (
-      <section style={{ background: "#030303", padding: "80px 0" }}>
-        <div style={{ maxWidth: 1200, margin: "0 auto", padding: "0 32px" }}>
-          <div style={{ marginBottom: 40 }}>
-            <div className="animate-pulse" style={{ width: 80, height: 10, background: "rgba(255,255,255,0.08)", borderRadius: 4, marginBottom: 12 }} />
-            <div className="animate-pulse" style={{ width: 280, height: 40, background: "rgba(255,255,255,0.07)", borderRadius: 6 }} />
-          </div>
-          <div style={{ display: "flex", gap: 24 }}>
-            {[0, 1, 2].map((i) => (
-              <div key={i} className="animate-pulse" style={{ flex: "0 0 70vw", maxWidth: 640, height: "56vw", maxHeight: 420, background: "rgba(255,255,255,0.05)", borderRadius: 16, border: "1px solid rgba(255,255,255,0.07)" }} />
-            ))}
-          </div>
-        </div>
-      </section>
-    );
-  }
-
-  /* Error or genuinely empty — show the heading so the section is never
-     completely invisible, matching Featured Work's graceful degradation */
-  if (isError || services.length === 0) {
-    return (
-      <section style={{ background: "#030303", padding: "80px 0 40px" }}>
-        <div style={{ maxWidth: 1200, margin: "0 auto", padding: "0 32px" }}>
-          <span style={{ display: "block", fontSize: 9, fontWeight: 500, letterSpacing: "0.5em", textTransform: "uppercase", color: "rgba(255,255,255,0.35)", marginBottom: 8 }}>
-            Disciplines
-          </span>
-          <h2 style={{ fontFamily: "inherit", fontSize: "clamp(2rem,6vw,3.5rem)", letterSpacing: "0.12em", color: "#fff", lineHeight: 0.92, margin: 0 }}>
-            AREAS OF <span style={{ color: "hsl(var(--primary))" }}>EXPERTISE</span>
-          </h2>
-        </div>
-      </section>
-    );
-  }
+  if (services.length === 0) return null;
 
   /* ─── Mobile layout — premium featured-card style ─────────────── */
   if (isMobile) {
