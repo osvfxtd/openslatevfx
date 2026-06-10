@@ -415,31 +415,37 @@ export function ExpertiseCarousel() {
       if (i > 0) gsap.set(t, { y: 40, opacity: 0 });
     });
 
-    let tl = buildAll();
-
-    /* ── Section reveal sweep (entry animation, fires once) ── */
+    /* ── Section reveal sweep (entry animation, fires once) ──
+     * MUST be created BEFORE buildAll() so the trigger position is
+     * measured before GSAP inserts its pin-spacer into sectionRef,
+     * which would otherwise inflate the section's bounding rect and
+     * cause the trigger to fire at the wrong scroll offset on large
+     * screens (e.g. 1440px+ viewports). */
     const scanline = scanlineRef.current;
     const mask     = maskRef.current;
     const header   = headerRef.current;
     const card0    = cardRefs.current[0];
 
+    let revealTl: gsap.core.Timeline | null = null;
+
     if (scanline && mask && header && card0) {
       const sectionH = pinRef.current?.offsetHeight ?? window.innerHeight;
 
-      gsap.set(mask,     { scaleY: 1, transformOrigin: "top", opacity: 1 });
+      gsap.set(mask,     { display: "block", scaleY: 1, transformOrigin: "top", opacity: 1 });
       gsap.set(scanline, { y: 0, opacity: 1 });
       gsap.set(header,   { opacity: 0, y: 24 });
       gsap.set(card0,    { opacity: 0, scale: 0.92 });
 
       const sweepDur = 0.88;
 
-      gsap.timeline({
+      revealTl = gsap.timeline({
         scrollTrigger: {
-          trigger : section,
-          start   : "top 78%",
-          once    : true,
+          trigger            : section,
+          start              : "top 78%",
+          once               : true,
+          invalidateOnRefresh: true,
         },
-        defaults: { ease: "power2.inOut" },
+        defaults  : { ease: "power2.inOut" },
         onComplete: () => { gsap.set(mask, { display: "none" }); },
       })
         .to(scanline, { y: -(sectionH + 4), duration: sweepDur }, 0)
@@ -448,6 +454,8 @@ export function ExpertiseCarousel() {
         .to(header,   { opacity: 1, y: 0, duration: 0.5, ease: "expo.out" }, sweepDur * 0.58)
         .to(scanline, { opacity: 0, duration: 0.22, ease: "power1.in" }, sweepDur * 0.86);
     }
+
+    let tl = buildAll();
 
     /* ── Debounced resize handler ── */
     let resizeTimer: ReturnType<typeof setTimeout>;
@@ -469,6 +477,8 @@ export function ExpertiseCarousel() {
 
     return () => {
       clearTimeout(resizeTimer);
+      revealTl?.scrollTrigger?.kill();
+      revealTl?.kill();
       tl.scrollTrigger?.kill();
       tl.kill();
       window.removeEventListener("resize", onResize);
