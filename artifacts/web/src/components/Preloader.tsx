@@ -240,7 +240,7 @@ export function Preloader() {
       >
         <img
           ref={logoRef}
-          src="/logo.png"
+          src={`${import.meta.env.BASE_URL}logo.png`}
           alt="Openslate"
           style={{
             width: 52,
