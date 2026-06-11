@@ -299,11 +299,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
           "fixed z-[600] flex items-center justify-center w-11 h-11 rounded-full border border-white/15 bg-[rgba(4,6,18,0.85)] text-muted-foreground shadow-lg backdrop-blur-sm",
           "hover:text-primary hover:border-primary/40 hover:bg-[rgba(4,6,18,0.95)] hover:shadow-[0_0_18px_rgba(180,200,255,0.20)]",
           "transition-all duration-300",
+          "bottom-[144px] md:bottom-[88px] right-5",
           showBackToTop
             ? "opacity-100 translate-y-0 pointer-events-auto"
             : "opacity-0 translate-y-4 pointer-events-none"
         )}
-        style={{ bottom: 88, right: 20 }}
       >
         <ArrowUp size={18} />
       </button>
