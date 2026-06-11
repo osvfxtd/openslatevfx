@@ -1,4 +1,5 @@
 import { useRoute, Link, useSearch } from "wouter";
+import { usePageTransition } from "@/components/PageTransition";
 import {
   useGetProjectBySlug,
   useGetProjects,
@@ -154,6 +155,8 @@ export default function ProjectDetail() {
   const [entered, setEntered] = useState(false);
   const [desktopHeroLoaded, setDesktopHeroLoaded] = useState(false);
   const [mobileHeroLoaded, setMobileHeroLoaded] = useState(false);
+
+  const { navigateTo } = usePageTransition();
 
   /* Stop background music for the entire project page */
   const { registerActiveVideo } = useMute();
@@ -357,12 +360,13 @@ export default function ProjectDetail() {
               }}
             />
             <div className="absolute top-20 left-4 sm:left-8 z-30 hero-entrance">
-              <Link
-                href={backHref}
-                className="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold tracking-widest uppercase text-white bg-black/50 backdrop-blur-md border border-white/10 hover:bg-black/70 hover:text-primary transition-all focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+              <button
+                type="button"
+                onClick={() => navigateTo(backHref)}
+                className="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold tracking-widest uppercase text-white bg-black/50 backdrop-blur-md border border-white/10 hover:bg-black/70 hover:text-primary transition-all focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none cursor-pointer"
               >
                 <ArrowLeft className="w-4 h-4" /> Back to Work
-              </Link>
+              </button>
             </div>
             {project.client_logo && (
               <div className="absolute top-20 right-4 sm:right-8 z-30 hero-entrance pointer-events-none">
@@ -437,12 +441,13 @@ export default function ProjectDetail() {
           <div className="md:hidden pt-20 pb-6 px-4">
             {/* Top row: back + client logo */}
             <div className="flex items-center justify-between mb-6">
-              <Link
-                href={backHref}
-                className="inline-flex items-center gap-2 px-3 py-2 text-[10px] font-bold tracking-widest uppercase text-white bg-white/6 backdrop-blur-md border border-white/12 rounded-full hover:bg-white/12 transition-all"
+              <button
+                type="button"
+                onClick={() => navigateTo(backHref)}
+                className="inline-flex items-center gap-2 px-3 py-2 text-[10px] font-bold tracking-widest uppercase text-white bg-white/6 backdrop-blur-md border border-white/12 rounded-full hover:bg-white/12 transition-all cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" /> Back
-              </Link>
+              </button>
               {project.client_logo && (
                 <div className="flex items-center px-3 py-2 bg-black/50 backdrop-blur-md border border-white/10 rounded-md">
                   <img
@@ -584,12 +589,13 @@ export default function ProjectDetail() {
             />
             <div className="absolute inset-0 bg-gradient-to-t from-background/75 via-background/10 to-transparent pointer-events-none" />
             <div className="absolute top-20 left-4 sm:left-8 z-30 hero-entrance">
-              <Link
-                href={backHref}
-                className="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold tracking-widest uppercase text-white bg-black/50 backdrop-blur-md border border-white/10 hover:bg-black/70 hover:text-primary transition-all focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+              <button
+                type="button"
+                onClick={() => navigateTo(backHref)}
+                className="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold tracking-widest uppercase text-white bg-black/50 backdrop-blur-md border border-white/10 hover:bg-black/70 hover:text-primary transition-all focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none cursor-pointer"
               >
                 <ArrowLeft className="w-4 h-4" /> Back to Work
-              </Link>
+              </button>
             </div>
             {project.client_logo && (
               <div className="absolute top-20 right-4 sm:right-8 z-30 hero-entrance pointer-events-none">
@@ -664,12 +670,13 @@ export default function ProjectDetail() {
           <div className="md:hidden pt-20 pb-6 px-4">
             {/* Top row: back + client logo */}
             <div className="flex items-center justify-between mb-6">
-              <Link
-                href={backHref}
-                className="inline-flex items-center gap-2 px-3 py-2 text-[10px] font-bold tracking-widest uppercase text-white bg-white/6 backdrop-blur-md border border-white/12 rounded-full hover:bg-white/12 transition-all"
+              <button
+                type="button"
+                onClick={() => navigateTo(backHref)}
+                className="inline-flex items-center gap-2 px-3 py-2 text-[10px] font-bold tracking-widest uppercase text-white bg-white/6 backdrop-blur-md border border-white/12 rounded-full hover:bg-white/12 transition-all cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" /> Back
-              </Link>
+              </button>
               {project.client_logo && (
                 <div className="flex items-center px-3 py-2 bg-black/50 backdrop-blur-md border border-white/10 rounded-md">
                   <img
