@@ -370,7 +370,11 @@ function JobCard({ job }: { job: JobOpening }) {
 
       <div
         className="glass-card rounded-2xl group transition-all duration-500 overflow-hidden cursor-pointer"
+        role="button"
+        tabIndex={0}
+        aria-expanded={expanded}
         onClick={() => setExpanded(!expanded)}
+        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setExpanded(!expanded); } }}
       >
         <div className="p-6 sm:p-8 md:p-10">
           <div className="flex flex-col md:flex-row md:items-start justify-between gap-6">
