@@ -298,7 +298,7 @@ export default function Work() {
        force all cards visible after 3 seconds so nothing is permanently hidden */
     const safetyTimer = window.setTimeout(() => {
       cards.forEach((card) => {
-        if (parseFloat(card.style.opacity || "1") < 0.5) {
+        if (parseFloat(getComputedStyle(card).opacity) < 0.5) {
           gsap.set(card, { opacity: 1, scale: 1, y: 0, clearProps: "all" });
         }
       });
