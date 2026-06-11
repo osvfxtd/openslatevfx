@@ -208,12 +208,7 @@ export default function Contact() {
               </div>
 
               <Button type="submit" disabled={isPending} className="w-full">
-                {isPending ? (
-                  <span className="flex items-center gap-2">
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    Sending…
-                  </span>
-                ) : "Submit Inquiry"}
+                {isPending ? <Loader2 className="w-5 h-5 animate-spin" /> : "Submit Inquiry"}
               </Button>
             </form>
           )}
