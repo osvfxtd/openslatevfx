@@ -95,7 +95,10 @@ const loginSchema = z.object({
 });
 
 export default function Admin() {
-  const { isAuthenticated, setToken, logout, token } = useAdminAuthState();
+  const { isAuthenticated, isRestoring, setToken, logout, token } = useAdminAuthState();
+  // While the cookie-restore check is in-flight, show nothing to avoid a
+  // flash of the login form before the session is confirmed.
+  if (isRestoring) return null;
   return (
     <ToastProvider>
       {isAuthenticated
