@@ -28,9 +28,11 @@ if (process.env.NODE_ENV === "production") {
 // unguessable and safely invalidates all dev tokens on every server restart.
 // In production: JWT_SECRET is guaranteed to be set by the check above.
 const effectiveJwtSecret = JWT_SECRET ?? crypto.randomUUID();
-const effectiveAdminPassword = ADMIN_PASSWORD ?? "";
+// Use a random UUID fallback so a missing ADMIN_PASSWORD always produces an
+// unguessable value — login is effectively disabled rather than open.
+const effectiveAdminPassword = ADMIN_PASSWORD ?? crypto.randomUUID();
 if (process.env.NODE_ENV !== "production" && !ADMIN_PASSWORD) {
-  console.warn("⚠  ADMIN_PASSWORD not set — login with an empty password is possible in development. Always set ADMIN_PASSWORD before deploying.");
+  console.warn("⚠  ADMIN_PASSWORD not set — login is effectively disabled (random password). Set ADMIN_PASSWORD to enable login.");
 }
 
 const ADMIN_PW_SETTING_KEY = "admin_password_hash";
@@ -51,6 +53,69 @@ function getClientIp(req: Request): string {
   const forwarded = req.headers["x-forwarded-for"];
   if (forwarded) return String(forwarded).split(",")[0].trim();
   return req.socket?.remoteAddress ?? "unknown";
+}
+
+function parseCookieToken(req: Request): string | null {
+  const header = req.headers.cookie;
+  if (!header) return null;
+  for (const part of header.split(";")) {
+    const eqIdx = part.indexOf("=");
+    if (eqIdx === -1) continue;
+    if (part.slice(0, eqIdx).trim() === "admin_token") {
+      return decodeURIComponent(part.slice(eqIdx + 1).trim());
+    }
+  }
+  return null;
+}
+
+// ── Server-side login lockout ─────────────────────────────────────────────────
+const LOCKOUT_FAIL_KEY = "login_failed_count";
+const LOCKOUT_UNTIL_KEY = "login_locked_until";
+const LOCKOUT_MAX_ATTEMPTS = 10;
+const LOCKOUT_DURATION_MS = 15 * 60 * 1000;
+
+async function getLockoutState(): Promise<{ failCount: number; lockedUntil: number }> {
+  try {
+    const rows = await db.select().from(siteSettingsTable)
+      .where(inArray(siteSettingsTable.key, [LOCKOUT_FAIL_KEY, LOCKOUT_UNTIL_KEY]));
+    let failCount = 0, lockedUntil = 0;
+    for (const row of rows) {
+      if (row.key === LOCKOUT_FAIL_KEY) failCount = parseInt(row.value, 10) || 0;
+      if (row.key === LOCKOUT_UNTIL_KEY) lockedUntil = parseInt(row.value, 10) || 0;
+    }
+    return { failCount, lockedUntil };
+  } catch {
+    return { failCount: 0, lockedUntil: 0 };
+  }
+}
+
+async function recordLoginFailure(currentFailCount: number): Promise<void> {
+  const newCount = currentFailCount + 1;
+  try {
+    await db.insert(siteSettingsTable)
+      .values({ key: LOCKOUT_FAIL_KEY, value: String(newCount), label: "Login Failed Count" })
+      .onConflictDoUpdate({ target: siteSettingsTable.key, set: { value: String(newCount), updated_at: new Date() } });
+    if (newCount >= LOCKOUT_MAX_ATTEMPTS) {
+      const until = String(Date.now() + LOCKOUT_DURATION_MS);
+      await db.insert(siteSettingsTable)
+        .values({ key: LOCKOUT_UNTIL_KEY, value: until, label: "Login Locked Until" })
+        .onConflictDoUpdate({ target: siteSettingsTable.key, set: { value: until, updated_at: new Date() } });
+    }
+  } catch (err) {
+    console.error("[recordLoginFailure]", err);
+  }
+}
+
+async function resetLoginLockout(): Promise<void> {
+  try {
+    for (const [k, l] of [[LOCKOUT_FAIL_KEY, "Login Failed Count"], [LOCKOUT_UNTIL_KEY, "Login Locked Until"]] as const) {
+      await db.insert(siteSettingsTable)
+        .values({ key: k, value: "0", label: l })
+        .onConflictDoUpdate({ target: siteSettingsTable.key, set: { value: "0", updated_at: new Date() } });
+    }
+  } catch (err) {
+    console.error("[resetLoginLockout]", err);
+  }
 }
 
 async function logAudit(
@@ -90,25 +155,58 @@ router.post("/auth", authLimiter, async (req, res) => {
     return;
   }
 
+  // Check server-side lockout before attempting verification
+  const { failCount, lockedUntil } = await getLockoutState();
+  if (lockedUntil > Date.now()) {
+    const secsLeft = Math.ceil((lockedUntil - Date.now()) / 1000);
+    res.status(429).json({ error: `Account locked. Try again in ${Math.ceil(secsLeft / 60)} minute(s).` });
+    return;
+  }
+
   const valid = await verifyAdminPassword(parsed.data.password);
   if (!valid) {
+    await recordLoginFailure(failCount);
     await logAudit("login_failure", { reason: "Invalid password" }, req);
     res.status(401).json({ error: "Invalid password" });
     return;
   }
 
+  await resetLoginLockout();
   await logAudit("login_success", null, req);
+
   const token = jwt.sign({ role: "admin" }, effectiveJwtSecret, { expiresIn: TOKEN_EXPIRY });
+
+  // Set HttpOnly cookie — JS cannot access it, eliminating the XSS token-theft vector
+  res.cookie("admin_token", token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "strict",
+    maxAge: TOKEN_EXPIRY_SECONDS * 1000,
+    path: "/",
+  });
+
   res.json({ token, expiresIn: TOKEN_EXPIRY_SECONDS });
 });
 
 function requireAuth(req: Request, res: Response, next: NextFunction): void {
-  const authHeader = req.headers.authorization;
-  if (!authHeader?.startsWith("Bearer ")) {
-    res.status(401).json({ error: "Authorization header required" });
-    return;
+  // 1. Try HttpOnly cookie (set by POST /auth — not accessible to JS)
+  const cookieToken = parseCookieToken(req);
+  if (cookieToken) {
+    try {
+      jwt.verify(cookieToken, effectiveJwtSecret, { algorithms: ["HS256"] });
+      next();
+      return;
+    } catch {
+      // Cookie present but expired or invalid — fall through to check Bearer
+    }
   }
 
+  // 2. Try Authorization: Bearer header (in-memory token held by the SPA)
+  const authHeader = req.headers.authorization;
+  if (!authHeader?.startsWith("Bearer ")) {
+    res.status(401).json({ error: "Authorization required" });
+    return;
+  }
   const token = authHeader.slice(7);
   try {
     jwt.verify(token, effectiveJwtSecret, { algorithms: ["HS256"] });
@@ -131,7 +229,41 @@ const verifyLimiter = rateLimit({
   message: { error: "Too many verification requests. Please try again later." },
 });
 
-router.get("/verify", verifyLimiter, requireAuth, (_req, res) => {
+router.get("/verify", verifyLimiter, (req, res) => {
+  // 1. Try HttpOnly cookie — if valid, issue a fresh in-memory JWT so the SPA
+  //    can restore its auth state after a hard page refresh without re-login.
+  const cookieToken = parseCookieToken(req);
+  if (cookieToken) {
+    try {
+      jwt.verify(cookieToken, effectiveJwtSecret, { algorithms: ["HS256"] });
+      const freshToken = jwt.sign({ role: "admin" }, effectiveJwtSecret, { expiresIn: TOKEN_EXPIRY });
+      res.json({ ok: true, token: freshToken, expiresIn: TOKEN_EXPIRY_SECONDS });
+      return;
+    } catch {
+      // Cookie expired or tampered — fall through
+    }
+  }
+
+  // 2. Try Authorization: Bearer header
+  const authHeader = req.headers.authorization;
+  if (authHeader?.startsWith("Bearer ")) {
+    try {
+      jwt.verify(authHeader.slice(7), effectiveJwtSecret, { algorithms: ["HS256"] });
+      res.json({ ok: true });
+      return;
+    } catch {}
+  }
+
+  res.status(401).json({ error: "Not authenticated" });
+});
+
+router.post("/logout", (_req, res) => {
+  res.clearCookie("admin_token", {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "strict",
+    path: "/",
+  });
   res.json({ ok: true });
 });
 
@@ -481,7 +613,11 @@ router.get("/applications/:id/resume", requireAuth, async (req, res) => {
 });
 
 // Keys that must never be returned to the client even for authenticated admins
-const SENSITIVE_SETTING_KEYS = new Set(["admin_password_hash"]);
+const SENSITIVE_SETTING_KEYS = new Set([
+  "admin_password_hash",
+  "login_failed_count",
+  "login_locked_until",
+]);
 
 router.get("/settings", requireAuth, async (_req, res) => {
   const rows = await db.select().from(siteSettingsTable).orderBy(siteSettingsTable.key);
