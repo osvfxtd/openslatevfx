@@ -4,12 +4,12 @@ interface AdminAuthContextType {
   token: string | null;
   setToken: (token: string | null) => void;
   isAuthenticated: boolean;
+  isRestoring: boolean;
   logout: () => void;
 }
 
 const AdminAuthContext = createContext<AdminAuthContextType | undefined>(undefined);
 
-const STORAGE_KEY = 'admin_token';
 const INACTIVITY_TIMEOUT_MS = 30 * 60 * 1000;
 const BASE = ((import.meta.env.VITE_API_URL as string | undefined) ?? "").replace(/\/$/, "");
 
@@ -29,33 +29,56 @@ function isTokenExpired(token: string): boolean {
   }
 }
 
-function readStoredToken(): string | null {
-  try {
-    const t = sessionStorage.getItem(STORAGE_KEY);
-    if (!t) return null;
-    if (isTokenExpired(t)) {
-      sessionStorage.removeItem(STORAGE_KEY);
-      return null;
-    }
-    return t;
-  } catch {
-    return null;
-  }
-}
-
 export function AdminAuthProvider({ children }: { children: ReactNode }) {
-  const [token, setTokenState] = useState<string | null>(readStoredToken);
+  // Token lives in-memory only — no sessionStorage so XSS cannot steal it.
+  // The HttpOnly cookie set by POST /api/admin/auth handles persistence across
+  // page reloads; on mount we call /verify which re-issues a fresh JWT from
+  // the cookie and restores the in-memory state without a re-login.
+  const [token, setTokenState] = useState<string | null>(null);
+  const [isRestoring, setIsRestoring] = useState(true);
   const inactivityTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const setToken = useCallback((t: string | null) => {
     setTokenState(t);
-    try {
-      if (t) sessionStorage.setItem(STORAGE_KEY, t);
-      else sessionStorage.removeItem(STORAGE_KEY);
-    } catch {}
+    // No sessionStorage write — token is in-memory only.
   }, []);
 
-  const logout = useCallback(() => setToken(null), [setToken]);
+  const logout = useCallback(() => {
+    // Clear the server-side HttpOnly cookie
+    fetch(`${BASE}/api/admin/logout`, {
+      method: 'POST',
+      credentials: 'include',
+    }).catch(() => {});
+    setToken(null);
+  }, [setToken]);
+
+  // On mount: attempt to restore session from HttpOnly cookie via /verify.
+  // If the cookie is still valid the server returns a fresh JWT we store
+  // in memory so all subsequent admin API calls (Bearer token) continue to work.
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(`${BASE}/api/admin/verify`, {
+      credentials: 'include',
+      signal: controller.signal,
+    })
+      .then(async (res) => {
+        if (res.ok) {
+          const data = await res.json() as { ok: boolean; token?: string };
+          if (data.token) {
+            setTokenState(data.token);
+          }
+        }
+      })
+      .catch((err) => {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+        // Server unavailable on first load — stay unauthenticated.
+      })
+      .finally(() => {
+        setIsRestoring(false);
+      });
+    return () => controller.abort();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const resetInactivityTimer = useCallback(() => {
     if (inactivityTimer.current) clearTimeout(inactivityTimer.current);
@@ -102,30 +125,27 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
     }
   }, [token, logout]);
 
+  // Periodic server-side token validation (catches remote invalidation)
   useEffect(() => {
     if (!token) return;
     const controller = new AbortController();
     fetch(`${BASE}/api/admin/verify`, {
       headers: { Authorization: `Bearer ${token}` },
+      credentials: 'include',
       signal: controller.signal,
     })
       .then(res => {
-        // Only a definitive 401 means the token is invalid — other errors
-        // (5xx, transient network issues) should NOT log the admin out.
         if (res.status === 401) logout();
       })
       .catch((err) => {
-        // Ignore abort errors — they are intentional on cleanup.
-        // All other errors (network down, server unavailable) are transient;
-        // do not logout the admin just because the server is momentarily unreachable.
-        if (err instanceof DOMException && err.name === "AbortError") return;
+        if (err instanceof DOMException && err.name === 'AbortError') return;
       });
     return () => { controller.abort(); };
   }, [token, logout]);
 
   return createElement(
     AdminAuthContext.Provider,
-    { value: { token, setToken, isAuthenticated: !!token, logout } },
+    { value: { token, setToken, isAuthenticated: !!token, isRestoring, logout } },
     children
   );
 }
