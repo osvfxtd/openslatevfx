@@ -1,5 +1,6 @@
 import { useLocation } from "wouter";
 import { useState, useEffect, useRef, lazy, Suspense } from "react";
+import FocusTrap from "focus-trap-react";
 import gsap from "gsap";
 import { cn } from "@/lib/utils";
 import { Menu, X, ArrowUp, Linkedin, Mail, MapPin } from "lucide-react";
@@ -221,7 +222,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
         aria-hidden="true"
       />
 
-      {/* Slide panel */}
+      {/* Slide panel — wrapped in FocusTrap so keyboard users cannot tab outside the open menu */}
+      <FocusTrap
+        active={mobileOpen}
+        focusTrapOptions={{
+          returnFocusOnDeactivate: true,
+          allowOutsideClick: true,
+          escapeDeactivates: false,
+        }}
+      >
       <div
         className={cn(
           "fixed top-0 right-0 bottom-0 z-50 w-72 md:hidden flex flex-col transition-transform duration-400 ease-[cubic-bezier(0.32,0.72,0,1)]",
@@ -284,6 +293,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <p className="text-xs text-white/20 mt-1">Pune, India</p>
         </div>
       </div>
+      </FocusTrap>
 
       <main className="flex-1 relative z-10">{children}</main>
 
