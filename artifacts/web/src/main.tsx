@@ -1,5 +1,6 @@
 import * as Sentry from "@sentry/react";
 import { createRoot } from "react-dom/client";
+import { Analytics } from "@vercel/analytics/react";
 import App from "./App";
 import "./index.css";
 
@@ -76,7 +77,12 @@ Sentry.init({
   normalizeDepth: 10,
 });
 
-createRoot(document.getElementById("root")!).render(<App />);
+createRoot(document.getElementById("root")!).render(
+  <>
+    <App />
+    <Analytics />
+  </>
+);
 // NOTE: do NOT lift body.style.visibility here.
 // root.render() is async in React 18 — it schedules work but does not
 // commit the DOM synchronously. The visibility guard is lifted inside App
