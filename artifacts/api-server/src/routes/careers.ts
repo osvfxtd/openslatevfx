@@ -101,13 +101,30 @@ router.post("/:id/apply", applyLimiter, (req, res, next) => {
   let resume_mimetype: string | undefined;
 
   if (req.file) {
-    if (!ALLOWED_RESUME_MIMETYPES.has(req.file.mimetype)) {
+    // Magic-bytes validation — ignore client-declared MIME type (trivially forged)
+    // and inspect the actual binary signature of the uploaded buffer instead.
+    const { fileTypeFromBuffer } = await import("file-type");
+    const detected = await fileTypeFromBuffer(req.file.buffer);
+
+    // Allowed signatures:
+    //   pdf  → application/pdf
+    //   docx → application/vnd.openxmlformats-officedocument.wordprocessingml.document
+    //   cfb  → application/x-cfb (Compound File Binary — covers legacy .doc, .xls, etc.)
+    //          We narrow cfb further by checking the declared filename extension.
+    const allowedByMagic =
+      detected?.ext === "pdf" ||
+      detected?.ext === "docx" ||
+      (detected?.ext === "cfb" && /\.(doc)$/i.test(req.file.originalname));
+
+    if (!allowedByMagic) {
       res.status(400).json({ error: "Only PDF, DOC, or DOCX files are allowed" });
       return;
     }
+
     resume_filename = req.file.originalname.replace(/[^a-zA-Z0-9._\-]/g, "_").slice(0, 200);
     resume_data = req.file.buffer.toString("base64");
-    resume_mimetype = req.file.mimetype;
+    // Use the detected MIME type, not the client-supplied one
+    resume_mimetype = detected?.mime ?? "application/octet-stream";
   }
 
   let application: { id: number } | undefined;
