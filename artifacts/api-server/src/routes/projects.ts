@@ -27,31 +27,41 @@ router.get("/", async (req, res) => {
 
   const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
-  const [data, totalResult] = await Promise.all([
-    db.select().from(projectsTable).where(whereClause).limit(limit).offset(offset).orderBy(desc(projectsTable.created_at)),
-    db.select({ count: count() }).from(projectsTable).where(whereClause),
-  ]);
+  try {
+    const [data, totalResult] = await Promise.all([
+      db.select().from(projectsTable).where(whereClause).limit(limit).offset(offset).orderBy(desc(projectsTable.created_at)),
+      db.select({ count: count() }).from(projectsTable).where(whereClause),
+    ]);
 
-  const total = totalResult[0]?.count ?? 0;
-  res.setHeader("Cache-Control", "public, max-age=30, stale-while-revalidate=120");
-  res.json({
-    data,
-    total,
-    page,
-    limit,
-    totalPages: Math.ceil(total / limit),
-  });
+    const total = totalResult[0]?.count ?? 0;
+    res.setHeader("Cache-Control", "public, max-age=30, stale-while-revalidate=120");
+    res.json({
+      data,
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+    });
+  } catch (err) {
+    console.error("[projects] DB select failed:", (err as Error)?.message ?? err);
+    res.status(500).json({ error: "Failed to fetch projects" });
+  }
 });
 
 router.get("/:slug", async (req, res) => {
   const { slug } = req.params;
-  const projects = await db.select().from(projectsTable).where(eq(projectsTable.slug, slug)).limit(1);
-  if (!projects.length) {
-    res.status(404).json({ error: "Project not found" });
-    return;
+  try {
+    const projects = await db.select().from(projectsTable).where(eq(projectsTable.slug, slug)).limit(1);
+    if (!projects.length) {
+      res.status(404).json({ error: "Project not found" });
+      return;
+    }
+    res.setHeader("Cache-Control", "public, max-age=30, stale-while-revalidate=120");
+    res.json(projects[0]);
+  } catch (err) {
+    console.error("[projects] DB select by slug failed:", (err as Error)?.message ?? err);
+    res.status(500).json({ error: "Failed to fetch project" });
   }
-  res.setHeader("Cache-Control", "public, max-age=30, stale-while-revalidate=120");
-  res.json(projects[0]);
 });
 
 export default router;
