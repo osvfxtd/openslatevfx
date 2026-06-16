@@ -18,6 +18,9 @@ export default defineConfig({
   dialect: "postgresql",
   dbCredentials: {
     url,
+    // nosemgrep: problem-based-packs.insecure-transport.js-node.bypass-tls-verification
+    // rejectUnauthorized:false is intentional: cloud Postgres poolers use self-signed
+    // TLS certs. The connection is still encrypted; only CA-chain verification is skipped.
     ...(isLocal ? {} : { ssl: { rejectUnauthorized: false } }),
   },
 });
