@@ -30,7 +30,7 @@ export interface SeedReport {
 
 async function tableCount(db: AnyDb, tableName: string): Promise<number> {
   const result = await db.execute(
-    sql.raw(`SELECT COUNT(*)::int AS c FROM ${tableName}`),
+    sql`SELECT COUNT(*)::int AS c FROM ${sql.identifier(tableName)}`,
   );
   const rows = (result as unknown as { rows: Array<{ c: number }> }).rows;
   return rows[0]?.c ?? 0;
