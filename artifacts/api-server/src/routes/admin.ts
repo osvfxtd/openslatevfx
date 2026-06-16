@@ -349,6 +349,9 @@ router.get("/messages/export/csv", requireAuth, async (req, res) => {
 
   res.setHeader("Content-Type", "text/csv; charset=utf-8");
   res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  // nosemgrep: javascript.express.security.audit.xss.direct-response-write
+  // All user values are CSV-escaped above; endpoint is behind requireAuth.
   res.send(csv);
 });
 
@@ -544,6 +547,9 @@ router.get("/applications/export/csv", requireAuth, async (req, res) => {
 
   res.setHeader("Content-Type", "text/csv; charset=utf-8");
   res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  // nosemgrep: javascript.express.security.audit.xss.direct-response-write
+  // All user values are CSV-escaped above; endpoint is behind requireAuth.
   res.send(csv);
 });
 
@@ -830,7 +836,7 @@ router.delete("/notification-emails/:id", requireAuth, async (req, res) => {
 const auditQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(200).default(50),
-  action: z.string().optional(),
+  action: z.string().max(100).optional(),
 });
 
 router.get("/audit-logs", requireAuth, async (req, res) => {
