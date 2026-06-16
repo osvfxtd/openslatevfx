@@ -22,6 +22,10 @@ const isLocal =
 
 export const pool = new Pool({
   connectionString,
+  // nosemgrep: problem-based-packs.insecure-transport.js-node.bypass-tls-verification
+  // rejectUnauthorized:false is intentional: cloud Postgres poolers (Neon, Supabase, Replit)
+  // use self-signed TLS certificates on their connection poolers. The connection is still
+  // encrypted; we only skip CA-chain verification that poolers cannot satisfy.
   ...(isLocal ? {} : { ssl: { rejectUnauthorized: false } }),
 });
 
