@@ -248,7 +248,7 @@ export default function About() {
                         style={{ display: "none" }}
                         aria-hidden="true"
                       >
-                        {member.name.split(" ").map((n: string) => n[0]).join("").slice(0, 2).toUpperCase()}
+                        {(member.name ?? "").split(" ").map((n: string) => n[0]).join("").slice(0, 2).toUpperCase()}
                       </span>
                     </div>
                     <h3 className="font-subheading text-2xl tracking-widest">{member.name}</h3>
