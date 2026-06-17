@@ -125,7 +125,7 @@ const ProjectCard = memo(function ProjectCard({
               letterSpacing: "0.12em",
             }}
           >
-            {CATEGORY_LABEL[project.category] ?? project.category.replaceAll("_", " ")}
+            {CATEGORY_LABEL[project.category] ?? project.category?.replaceAll("_", " ") ?? ""}
           </span>
         </div>
 
