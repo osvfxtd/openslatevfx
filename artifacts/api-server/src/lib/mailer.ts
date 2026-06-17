@@ -2,20 +2,6 @@ import nodemailer from "nodemailer";
 import { db, notificationEmailsTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 
-function createTransport() {
-  const user = process.env.GMAIL_USER;
-  const pass = process.env.GMAIL_APP_PASSWORD;
-  if (!user || !pass) throw new Error("GMAIL_USER and GMAIL_APP_PASSWORD env vars are required");
-  return nodemailer.createTransport({
-    host: "smtp.gmail.com",
-    port: 587,
-    secure: false,
-    requireTLS: true,
-    family: 4,
-    auth: { user, pass },
-  });
-}
-
 export interface ContactEmailData {
   name: string;
   email: string;
@@ -32,8 +18,45 @@ export interface ApplicationEmailData {
   job_title: string;
   job_department: string;
   showreel_link?: string | null;
-  notice_period?: string | null; 
+  notice_period?: string | null;
   resume_filename?: string | null;
+}
+
+function createTransport() {
+  const user = process.env.GMAIL_USER;
+  const clientId = process.env.GMAIL_CLIENT_ID;
+  const clientSecret = process.env.GMAIL_CLIENT_SECRET;
+  const refreshToken = process.env.GMAIL_REFRESH_TOKEN;
+
+  if (!user) throw new Error("GMAIL_USER is required");
+
+  // Prefer OAuth2 (works from cloud IPs; not blocked like app passwords)
+  if (clientId && clientSecret && refreshToken) {
+    return nodemailer.createTransport({
+      service: "gmail",
+      auth: {
+        type: "OAuth2",
+        user,
+        clientId,
+        clientSecret,
+        refreshToken,
+      },
+    });
+  }
+
+  // Fallback: app password SMTP (may be blocked on some cloud IPs)
+  const pass = process.env.GMAIL_APP_PASSWORD;
+  if (!pass) throw new Error("Either GMAIL_CLIENT_ID/SECRET/REFRESH_TOKEN (OAuth2) or GMAIL_APP_PASSWORD is required");
+
+  console.warn("[mailer] Using app-password SMTP — prefer OAuth2 for reliable cloud delivery.");
+  return nodemailer.createTransport({
+    host: "smtp.gmail.com",
+    port: 587,
+    secure: false,
+    requireTLS: true,
+    family: 4,
+    auth: { user, pass },
+  });
 }
 
 function getEnvFallbackRecipients(): string[] {
@@ -59,8 +82,8 @@ async function getActiveRecipients(): Promise<string[]> {
 }
 
 export async function sendContactAlert(data: ContactEmailData): Promise<void> {
-  if (!process.env.GMAIL_USER || !process.env.GMAIL_APP_PASSWORD) {
-    console.warn("[mailer] GMAIL_USER or GMAIL_APP_PASSWORD not set — skipping email.");
+  if (!process.env.GMAIL_USER) {
+    console.warn("[mailer] GMAIL_USER not set — skipping email.");
     return;
   }
 
@@ -78,6 +101,8 @@ export async function sendContactAlert(data: ContactEmailData): Promise<void> {
     ? projectTypeLabel[data.project_type] ?? data.project_type
     : "Not specified";
 
+  // nosemgrep: javascript.lang.security.html-in-template-string
+  // All user-supplied values are passed through escHtml() before interpolation.
   const html = `
 <!DOCTYPE html>
 <html>
@@ -122,9 +147,11 @@ export async function sendContactAlert(data: ContactEmailData): Promise<void> {
 </body>
 </html>`;
 
-  await createTransport().sendMail({
+  const transport = createTransport();
+  await transport.sendMail({
     from: `"Open Slate VFX" <${process.env.GMAIL_USER}>`,
     to: recipients.join(", "),
+    replyTo: data.email,
     subject: `[New Inquiry] ${data.name} — ${projectType}`,
     html,
   });
@@ -133,13 +160,15 @@ export async function sendContactAlert(data: ContactEmailData): Promise<void> {
 }
 
 export async function sendApplicationAlert(data: ApplicationEmailData): Promise<void> {
-  if (!process.env.GMAIL_USER || !process.env.GMAIL_APP_PASSWORD) {
-    console.warn("[mailer] GMAIL_USER or GMAIL_APP_PASSWORD not set — skipping application email.");
+  if (!process.env.GMAIL_USER) {
+    console.warn("[mailer] GMAIL_USER not set — skipping application email.");
     return;
   }
 
   const recipients = await getActiveRecipients();
 
+  // nosemgrep: javascript.lang.security.html-in-template-string
+  // All user-supplied values are passed through escHtml() before interpolation.
   const html = `
 <!DOCTYPE html>
 <html>
@@ -194,7 +223,7 @@ export async function sendApplicationAlert(data: ApplicationEmailData): Promise<
         <div class="label">Resume</div>
         <div class="value">
           ${data.resume_filename
-            ? `<span class="pill">📎 ${escHtml(data.resume_filename)}</span><br/><span style="font-size:12px;color:#666;">Download from the admin panel → Applications tab</span>`
+            ? `<span class="pill">&#128206; ${escHtml(data.resume_filename)}</span><br/><span style="font-size:12px;color:#666;">Download from the admin panel &rarr; Applications tab</span>`
             : `<span style="color:#666;font-style:italic;">No resume attached</span>`
           }
         </div>
@@ -203,7 +232,7 @@ export async function sendApplicationAlert(data: ApplicationEmailData): Promise<
       ${data.showreel_link ? `
       <div class="row">
         <div class="label">Showreel</div>
-        <div class="value"><a href="${escHtml(data.showreel_link)}" class="link-btn" target="_blank">View Showreel →</a></div>
+        <div class="value"><a href="${escHtml(data.showreel_link)}" class="link-btn" target="_blank">View Showreel &rarr;</a></div>
       </div>` : ""}
     </div>
     <div class="footer">Submitted via openslatevfx.com careers page · ${new Date().toUTCString()}</div>
@@ -211,9 +240,11 @@ export async function sendApplicationAlert(data: ApplicationEmailData): Promise<
 </body>
 </html>`;
 
-  await createTransport().sendMail({
+  const transport = createTransport();
+  await transport.sendMail({
     from: `"Open Slate VFX" <${process.env.GMAIL_USER}>`,
     to: recipients.join(", "),
+    replyTo: data.email,
     subject: `[New Application] ${data.name} — ${data.job_title}`,
     html,
   });
