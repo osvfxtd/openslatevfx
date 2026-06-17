@@ -1839,7 +1839,7 @@ function InboxTab({ token }: { token: string }) {
 
   const markRead = useMarkMessageRead({
     mutation: {
-      onMutate: async ({ id, data: { is_read } }) => {
+      onMutate: async ({ id, data: { is_read } }: { id: number; data: { is_read: boolean } }) => {
         await queryClient.cancelQueries({ queryKey: INBOX_QUERY_KEY });
         const previous = queryClient.getQueryData<AdminMessagesResponse>(INBOX_QUERY_KEY);
         queryClient.setQueryData<AdminMessagesResponse>(INBOX_QUERY_KEY, (old) => {
@@ -1858,7 +1858,7 @@ function InboxTab({ token }: { token: string }) {
 
   const deleteMsg = useDeleteMessage({
     mutation: {
-      onMutate: async ({ id }) => {
+      onMutate: async ({ id }: { id: number }) => {
         await queryClient.cancelQueries({ queryKey: INBOX_QUERY_KEY });
         const previous = queryClient.getQueryData<AdminMessagesResponse>(INBOX_QUERY_KEY);
         queryClient.setQueryData<AdminMessagesResponse>(INBOX_QUERY_KEY, (old) => {
