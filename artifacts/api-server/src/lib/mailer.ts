@@ -62,22 +62,24 @@ function buildRfc2822(opts: {
   subject: string;
   html: string;
 }): string {
-  const boundary = `boundary_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+  // Base64-encode the HTML body (76-char line wrap required by RFC 2045)
+  const htmlB64 = Buffer.from(opts.html, "utf8")
+    .toString("base64")
+    .replace(/(.{76})/g, "$1\r\n");
+
+  // Encode subject so non-ASCII / special chars survive all mail clients
+  const subjectEncoded = `=?UTF-8?B?${Buffer.from(opts.subject, "utf8").toString("base64")}?=`;
+
   const lines = [
     `From: ${opts.from}`,
     `To: ${opts.to.join(", ")}`,
     `Reply-To: ${opts.replyTo}`,
-    `Subject: ${opts.subject}`,
+    `Subject: ${subjectEncoded}`,
     `MIME-Version: 1.0`,
-    `Content-Type: multipart/alternative; boundary="${boundary}"`,
-    ``,
-    `--${boundary}`,
     `Content-Type: text/html; charset=UTF-8`,
-    `Content-Transfer-Encoding: quoted-printable`,
+    `Content-Transfer-Encoding: base64`,
     ``,
-    opts.html,
-    ``,
-    `--${boundary}--`,
+    htmlB64,
   ];
   return lines.join("\r\n");
 }
