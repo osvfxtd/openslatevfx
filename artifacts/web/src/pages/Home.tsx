@@ -172,7 +172,7 @@ const FeaturedVideoCard = memo(function FeaturedVideoCard({
       {/* Info — always visible */}
       <div className="absolute inset-0 flex flex-col justify-end p-6 md:p-8">
         <span className="text-white/50 text-[10px] font-medium tracking-[0.35em] uppercase mb-2 block">
-          {project.category.replaceAll("_", " ")}
+          {project.category?.replaceAll("_", " ") ?? ""}
         </span>
         <h3 className={`font-subheading text-white transition-all duration-500 font-medium tracking-wide ${featured ? "text-lg sm:text-4xl md:text-5xl" : "text-lg sm:text-xl md:text-2xl"}`}>
           {project.title}
