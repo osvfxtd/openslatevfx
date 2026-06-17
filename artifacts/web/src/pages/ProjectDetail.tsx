@@ -67,7 +67,7 @@ function HighlightsDataLines({ text }: { text: string }) {
       n.style.transition =
         "opacity 700ms cubic-bezier(.2,.7,.2,1), transform 700ms cubic-bezier(.2,.7,.2,1), filter 700ms cubic-bezier(.2,.7,.2,1)";
     });
-    const timerIds: ReturnType<typeof window.setTimeout>[] = [];
+    const timerIds: number[] = [];
     const obs = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -75,6 +75,7 @@ function HighlightsDataLines({ text }: { text: string }) {
           const target = entry.target as HTMLElement;
           const idx = Number(target.dataset.idx || "0");
           const id = window.setTimeout(() => {
+            // id is a browser number timer handle
             target.style.opacity = "1";
             target.style.transform = "translateY(0)";
             target.style.filter = "blur(0)";
@@ -402,7 +403,7 @@ export default function ProjectDetail() {
                   }}
                 >
                   {CATEGORY_LABEL[project.category] ??
-                    project.category.replaceAll("_", " ")}
+                    project.category?.replaceAll("_", " ") ?? ""}
                 </span>
               </div>
               <div
@@ -478,7 +479,7 @@ export default function ProjectDetail() {
                 }}
               >
                 {CATEGORY_LABEL[project.category] ??
-                  project.category.replaceAll("_", " ")}
+                  project.category?.replaceAll("_", " ") ?? ""}
               </span>
               <span
                 style={{
@@ -631,7 +632,7 @@ export default function ProjectDetail() {
                   }}
                 >
                   {CATEGORY_LABEL[project.category] ??
-                    project.category.replaceAll("_", " ")}
+                    project.category?.replaceAll("_", " ") ?? ""}
                 </span>
               </div>
               <div
@@ -707,7 +708,7 @@ export default function ProjectDetail() {
                 }}
               >
                 {CATEGORY_LABEL[project.category] ??
-                  project.category.replaceAll("_", " ")}
+                  project.category?.replaceAll("_", " ") ?? ""}
               </span>
               <span
                 style={{
@@ -896,7 +897,7 @@ export default function ProjectDetail() {
                         }}
                       >
                         {CATEGORY_LABEL[p.category] ??
-                          p.category.replaceAll("_", " ")}
+                          p.category?.replaceAll("_", " ") ?? ""}
                       </span>
                     </div>
 
