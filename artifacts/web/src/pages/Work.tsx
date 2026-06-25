@@ -221,12 +221,16 @@ export default function Work() {
     () => new Set(allData?.data?.map((p) => p.category) ?? []),
     [allData?.data]
   );
-  const filteredProjects = useMemo(
-    () => activeCategory === "all"
-      ? (allData?.data ?? [])
-      : (allData?.data?.filter((p) => p.category === activeCategory) ?? []),
-    [allData?.data, activeCategory]
-  );
+  const filteredProjects = useMemo(() => {
+    const data = allData?.data ?? [];
+    if (activeCategory !== "all") return data.filter((p) => p.category === activeCategory);
+    const shuffled = [...data];
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    return shuffled;
+  }, [allData?.data, activeCategory]);
   const OPTIONAL_CATEGORIES = new Set(["ai", "unreal"]);
   const visibleCategories = CATEGORIES.filter(
     (cat) =>
