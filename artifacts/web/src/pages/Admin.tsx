@@ -398,8 +398,8 @@ function JobFormModal({
           <X className="w-5 h-5" />
         </button>
 
-        <div className="p-8">
-          <h2 className="font-display text-2xl mb-6 text-white">
+        <div className="p-5 sm:p-8">
+          <h2 className="font-display text-xl sm:text-2xl mb-6 text-white">
             {job ? "EDIT JOB OPENING" : "CREATE JOB OPENING"}
           </h2>
 
@@ -410,7 +410,7 @@ function JobFormModal({
           )}
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5 col-span-2">
                 <Label>Job Title <span className="text-primary">*</span></Label>
                 <Input placeholder="e.g. Senior Compositor" {...register("title")} className={errors.title ? "border-destructive" : ""} />
@@ -999,34 +999,34 @@ function ApplicationsTab({ token, onSessionExpired }: { token: string; onSession
 
       {/* Bulk action bar */}
       {selectedIds.size > 0 && (
-        <div className="flex items-center gap-3 px-4 py-2.5 mb-3 bg-primary/8 border border-primary/20">
+        <div className="flex flex-wrap items-center gap-2 px-4 py-2.5 mb-3 bg-primary/8 border border-primary/20">
           <span className="text-xs font-semibold text-primary">{selectedIds.size} selected</span>
-          <div className="flex items-center gap-2 ml-auto">
+          <div className="flex flex-wrap items-center gap-2 ml-auto">
             <button
               onClick={() => bulkAction("mark_read")}
               disabled={isBulkWorking}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-widest text-white/60 border border-white/15 hover:text-white hover:border-white/30 disabled:opacity-40 transition-colors"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-widest text-white/60 border border-white/15 hover:text-white hover:border-white/30 disabled:opacity-40 transition-colors"
             >
-              <MailOpen className="w-3 h-3" /> Mark Read
+              <MailOpen className="w-3 h-3" /> <span className="hidden sm:inline">Mark </span>Read
             </button>
             <button
               onClick={() => bulkAction("mark_unread")}
               disabled={isBulkWorking}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-widest text-white/60 border border-white/15 hover:text-white hover:border-white/30 disabled:opacity-40 transition-colors"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-widest text-white/60 border border-white/15 hover:text-white hover:border-white/30 disabled:opacity-40 transition-colors"
             >
-              <Mail className="w-3 h-3" /> Mark Unread
+              <Mail className="w-3 h-3" /> <span className="hidden sm:inline">Mark </span>Unread
             </button>
             <button
               onClick={() => bulkAction("delete")}
               disabled={isBulkWorking}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-widest text-red-400 border border-red-500/30 hover:bg-red-500/10 disabled:opacity-40 transition-colors"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-widest text-red-400 border border-red-500/30 hover:bg-red-500/10 disabled:opacity-40 transition-colors"
             >
               {isBulkWorking ? <Loader2 className="w-3 h-3 animate-spin" /> : <Trash2 className="w-3 h-3" />}
               Delete
             </button>
             <button
               onClick={() => setSelectedIds(new Set())}
-              className="text-white/30 hover:text-muted-foreground transition-colors ml-1"
+              className="text-white/30 hover:text-muted-foreground transition-colors"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -1140,7 +1140,7 @@ function ApplicationsTab({ token, onSessionExpired }: { token: string; onSession
                   </button>
 
                   {/* Date */}
-                  <div className="text-right shrink-0 text-xs text-muted-foreground">
+                  <div className="hidden sm:block text-right shrink-0 text-xs text-muted-foreground">
                     <div>{date.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</div>
                     <div className="mt-0.5 text-white/25">{date.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}</div>
                   </div>
@@ -2339,7 +2339,7 @@ function InboxTab({ token }: { token: string }) {
                   </button>
 
                   {/* Time */}
-                  <div className={`text-right shrink-0 text-xs ${isUnread ? "text-muted-foreground" : "text-white/25"}`}>
+                  <div className={`hidden sm:block text-right shrink-0 text-xs ${isUnread ? "text-muted-foreground" : "text-white/25"}`}>
                     <div>{date.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</div>
                     <div className="mt-0.5">{date.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}</div>
                   </div>
@@ -3974,7 +3974,7 @@ function AdminDashboard({ token, onLogout }: { token: string; onLogout: () => vo
   ];
 
   return (
-    <div className="pt-32 pb-24 px-4 sm:px-8 max-w-7xl mx-auto min-h-screen">
+    <div className="pt-24 sm:pt-32 pb-16 sm:pb-24 px-4 sm:px-8 max-w-7xl mx-auto min-h-screen">
       {showLogoutWarning && createPortal(
         <div
           className="fixed inset-0 flex items-center justify-center p-4"
@@ -4020,40 +4020,42 @@ function AdminDashboard({ token, onLogout }: { token: string; onLogout: () => vo
         document.body
       )}
 
-      <div className="flex justify-between items-end mb-10">
+      <div className="flex flex-wrap justify-between items-start gap-4 mb-10">
         <div>
-          <h1 className="font-display text-4xl mb-2">ADMIN PANEL</h1>
+          <h1 className="font-display text-3xl sm:text-4xl mb-2">ADMIN PANEL</h1>
           <p className="text-muted-foreground text-sm">Manage your studio operations.</p>
         </div>
-        <Button variant="outline" size="sm" onClick={handleLogoutClick} className="border-white/10">
+        <Button variant="outline" size="sm" onClick={handleLogoutClick} className="border-white/10 shrink-0">
           <LogOut className="w-4 h-4 mr-2" /> Terminate Session
         </Button>
       </div>
 
-      <div className="flex gap-1 mb-8 border-b border-white/8">
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            className={`flex items-center gap-2 px-5 py-3 text-sm font-medium transition-colors border-b-2 -mb-px ${
-              activeTab === tab.id
-                ? "border-primary text-primary"
-                : "border-transparent text-muted-foreground hover:text-white"
-            }`}
-          >
-            {tab.icon}
-            {tab.label}
-            {tab.badge != null && (
-              <span className={`min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold flex items-center justify-center leading-none ${
-                tab.badgeVariant === "amber"
-                  ? "bg-amber-500/20 text-amber-400 border border-amber-500/40"
-                  : "bg-primary text-black"
-              }`}>
-                {tab.badge}
-              </span>
-            )}
-          </button>
-        ))}
+      <div className="overflow-x-auto -mx-4 sm:-mx-8 px-4 sm:px-8 mb-8 border-b border-white/8">
+        <div className="flex gap-0.5 min-w-max">
+          {tabs.map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={`flex items-center gap-1.5 px-3 sm:px-5 py-3 text-xs sm:text-sm font-medium transition-colors border-b-2 -mb-px whitespace-nowrap ${
+                activeTab === tab.id
+                  ? "border-primary text-primary"
+                  : "border-transparent text-muted-foreground hover:text-white"
+              }`}
+            >
+              {tab.icon}
+              <span>{tab.label}</span>
+              {tab.badge != null && (
+                <span className={`min-w-[18px] h-4.5 px-1 rounded-full text-[10px] font-bold flex items-center justify-center leading-none ${
+                  tab.badgeVariant === "amber"
+                    ? "bg-amber-500/20 text-amber-400 border border-amber-500/40"
+                    : "bg-primary text-black"
+                }`}>
+                  {tab.badge}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
       </div>
 
       {activeTab === "analytics" && <AnalyticsTab token={token} />}
