@@ -388,20 +388,36 @@ export default function Home() {
         /* ── Why section ── */
         const whySection = document.querySelector(".why-section");
         if (whySection) {
-          const featureItems = whySection.querySelectorAll(".feature-item");
+          const featureItems = Array.from(
+            whySection.querySelectorAll<HTMLElement>(".feature-item")
+          );
           if (featureItems.length > 0) {
-            gsap.from(featureItems, {
-              scrollTrigger: {
-                trigger: whySection,
-                start: "top 80%",
-                once: true,
+            gsap.fromTo(
+              featureItems,
+              { x: -70, opacity: 0 },
+              {
+                scrollTrigger: {
+                  trigger: whySection,
+                  start: "top 80%",
+                  once: true,
+                },
+                x: 0,
+                opacity: 1,
+                duration: 1.0,
+                stagger: 0.2,
+                ease: "power3.out",
               },
-              x: -70,
-              opacity: 0,
-              duration: 1.0,
-              stagger: 0.2,
-              ease: "power3.out",
-            });
+            );
+
+            /* Never leave the feature copy hidden if a browser misses the
+               ScrollTrigger refresh while navigating or restoring scroll. */
+            window.setTimeout(() => {
+              featureItems.forEach((item) => {
+                if (parseFloat(getComputedStyle(item).opacity) < 0.5) {
+                  gsap.set(item, { x: 0, opacity: 1, clearProps: "transform" });
+                }
+              });
+            }, 1800);
           }
           const panelRight = whySection.querySelector(".panel-right");
           if (panelRight) {
