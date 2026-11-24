@@ -4,6 +4,7 @@ import {
   getGumletEmbedUrl,
   getVimeoEmbedUrl,
   getYouTubeEmbedUrl,
+  postEmbedPlayback,
 } from "@/components/VideoEmbed";
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -115,6 +116,8 @@ export function BeforeAfterSlider({
   const handleRef = useRef<HTMLDivElement>(null);
   const beforeVideoRef = useRef<HTMLVideoElement>(null);
   const afterVideoRef = useRef<HTMLVideoElement>(null);
+  const beforeIframeRef = useRef<HTMLIFrameElement>(null);
+  const afterIframeRef = useRef<HTMLIFrameElement>(null);
   const isDragging = useRef(false);
   const posRef = useRef(INITIAL_POS);
   const inViewportRef = useRef(false);
@@ -215,7 +218,10 @@ export function BeforeAfterSlider({
         tryStartBoth();
       }
     } else {
-      /* Embed pair — can't control cross-origin iframes, let them autoplay */
+      /* Embed pair — pause/resume the players through their postMessage
+         APIs so two full-size iframes don't keep decoding while the slider
+         is scrolled out of view. Any native <video> half of a mixed pair is
+         handled directly. */
       if (inViewport) {
         bv?.play().catch(() => {});
         av?.play().catch(() => {});
@@ -223,8 +229,10 @@ export function BeforeAfterSlider({
         bv?.pause();
         av?.pause();
       }
+      postEmbedPlayback(beforeIframeRef.current, beforeType, inViewport);
+      postEmbedPlayback(afterIframeRef.current, afterType, inViewport);
     }
-  }, [inViewport, mounted, isMp4Pair, tryStartBoth]);
+  }, [inViewport, mounted, isMp4Pair, tryStartBoth, beforeType, afterType]);
 
   /* ── Resume on tab visibility change ── */
   useEffect(() => {
@@ -236,12 +244,14 @@ export function BeforeAfterSlider({
         } else {
           beforeVideoRef.current?.play().catch(() => {});
           afterVideoRef.current?.play().catch(() => {});
+          postEmbedPlayback(beforeIframeRef.current, beforeType, true);
+          postEmbedPlayback(afterIframeRef.current, afterType, true);
         }
       }
     };
     document.addEventListener("visibilitychange", handler);
     return () => document.removeEventListener("visibilitychange", handler);
-  }, [inViewport, mounted, isMp4Pair, tryStartBoth]);
+  }, [inViewport, mounted, isMp4Pair, tryStartBoth, beforeType, afterType]);
 
   /* ── MP4 sync: correct drift every 2 s ── */
   useEffect(() => {
@@ -342,6 +352,7 @@ export function BeforeAfterSlider({
         {mounted && (
           afterIsEmbed && afterEmbedSrc ? (
             <iframe
+              ref={afterIframeRef}
               src={afterEmbedSrc}
               style={IFRAME_COVER}
               allow="autoplay; fullscreen; encrypted-media"
@@ -377,6 +388,7 @@ export function BeforeAfterSlider({
         {mounted && (
           beforeIsEmbed && beforeEmbedSrc ? (
             <iframe
+              ref={beforeIframeRef}
               src={beforeEmbedSrc}
               style={IFRAME_COVER}
               allow="autoplay; fullscreen; encrypted-media"

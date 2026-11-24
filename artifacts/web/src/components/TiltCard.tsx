@@ -1,4 +1,4 @@
-import { useRef, useCallback } from "react";
+import { useRef, useCallback, useState } from "react";
 
 interface TiltCardProps {
   children: React.ReactNode;
@@ -15,6 +15,15 @@ export function TiltCard({
   shine = true,
   shineColor = "rgba(255,255,255,0.10)",
 }: TiltCardProps) {
+  // Promote the card to its own compositor layer only on devices that can
+  // actually hover. On touch-only phones a permanent `will-change: transform`
+  // on every card (dozens on Home/Work) just burns GPU memory; the browser
+  // still promotes the layer automatically for the duration of a transition.
+  const [canHover] = useState<boolean>(() =>
+    typeof window !== "undefined" && typeof window.matchMedia === "function"
+      ? window.matchMedia("(hover: hover)").matches
+      : true,
+  );
   const wrapRef = useRef<HTMLDivElement>(null);
   const shineRef = useRef<HTMLDivElement>(null);
 
@@ -83,7 +92,11 @@ export function TiltCard({
       style={{
         transformStyle: "flat",
         transition: "transform 260ms cubic-bezier(0.16, 1, 0.3, 1)",
-        willChange: "transform",
+        willChange: canHover ? "transform" : undefined,
+        // `will-change: transform` also made the card its own stacking context
+        // (isolating the z-20 shine overlay and its mix-blend-mode). Keep that
+        // on touch devices without paying for a permanent GPU layer.
+        isolation: canHover ? undefined : "isolate",
       }}
       onMouseMove={onMove}
       onMouseLeave={() => { onLeave(); onEnterLeave(); }}

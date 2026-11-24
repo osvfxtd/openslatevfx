@@ -1,4 +1,4 @@
-import { forwardRef, useRef, useEffect, useCallback, useState, useImperativeHandle } from "react";
+import { forwardRef, useRef, useEffect, useState, useImperativeHandle } from "react";
 import { useMute } from "@/context/MuteContext";
 
 /**
@@ -178,6 +178,34 @@ export function getGumletEmbedUrl(url: string, opts: { autoplay?: boolean; muted
     preload: "true",
   });
   return `${embedBase}?${params}`;
+}
+
+/**
+ * Pause / resume an embedded player (YouTube / Vimeo / Gumlet) through the
+ * vendor postMessage API. Safe to call before the player is ready — the
+ * message is simply ignored by the frame. Used to stop players that are
+ * off-screen or fully transparent from decoding video in the background.
+ */
+export function postEmbedPlayback(
+  iframe: HTMLIFrameElement | null | undefined,
+  type: VideoType | null,
+  play: boolean,
+): void {
+  const win = iframe?.contentWindow;
+  if (!win) return;
+  try {
+    if (type === "youtube") {
+      const msg = JSON.stringify({ event: "command", func: play ? "playVideo" : "pauseVideo", args: "" });
+      win.postMessage(msg, "https://www.youtube-nocookie.com");
+      win.postMessage(msg, "https://www.youtube.com");
+    } else if (type === "vimeo") {
+      win.postMessage(JSON.stringify({ method: play ? "play" : "pause" }), "https://player.vimeo.com");
+    } else if (type === "gumlet") {
+      win.postMessage(JSON.stringify({ type: play ? "play" : "pause" }), "https://play.gumlet.io");
+    }
+  } catch {
+    /* frame not reachable yet — ignore */
+  }
 }
 
 /**

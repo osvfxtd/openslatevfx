@@ -28,6 +28,8 @@ function useJobs() {
         clearTimeout(id);
       }
     },
+    /* Openings change rarely — don't refetch on every visit to /careers */
+    staleTime: 5 * 60 * 1000,
   });
 }
 

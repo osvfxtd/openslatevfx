@@ -94,8 +94,19 @@ const loginSchema = z.object({
   password: z.string().min(1, "Password is required"),
 });
 
+/** Matches the generated public project queries: the list key
+ *  `["/api/projects", params?]` and the detail key `["/api/projects/<slug>"]`. */
+function isPublicProjectQuery(q: { queryKey: readonly unknown[] }): boolean {
+  const k = q.queryKey[0];
+  return typeof k === "string" && (k === "/api/projects" || k.startsWith("/api/projects/"));
+}
+
 export default function Admin() {
-  const { isAuthenticated, isRestoring, setToken, logout, token } = useAdminAuthState();
+  const { isAuthenticated, isRestoring, setToken, logout, token, restoreSession } = useAdminAuthState();
+  // Start the cookie → session restore now (no-op if it already ran). The
+  // provider only does this automatically when /osadmin is the entry URL, so
+  // client-side navigation to the admin panel triggers it here.
+  useEffect(() => { restoreSession(); }, [restoreSession]);
   // While the cookie-restore check is in-flight, show nothing to avoid a
   // flash of the login form before the session is confirmed.
   if (isRestoring) return null;
@@ -2852,6 +2863,9 @@ function ProjectFormModal({
         return;
       }
       await qc.invalidateQueries({ queryKey: ["admin-projects"] });
+      // Public Home/Work/related lists and project pages are cached
+      // (staleTime) — refresh them too.
+      void qc.invalidateQueries({ predicate: isPublicProjectQuery });
       onClose();
     } catch {
       setApiError("Network error — please try again");
@@ -3131,6 +3145,9 @@ function ProjectDeleteConfirm({
       if (res.status === 401) { onSessionExpired(); return; }
       if (!res.ok) { setError("Failed to delete project"); return; }
       await qc.invalidateQueries({ queryKey: ["admin-projects"] });
+      // Public Home/Work/related lists and project pages are cached
+      // (staleTime) — refresh them too.
+      void qc.invalidateQueries({ predicate: isPublicProjectQuery });
       onClose();
     } catch {
       setError("Network error — please try again");
@@ -3365,6 +3382,9 @@ function WorksTab({ token, onSessionExpired }: { token: string; onSessionExpired
       if (res.status === 401) { onSessionExpired(); return; }
       if (!res.ok) throw new Error("Failed to update");
       await qc.invalidateQueries({ queryKey: ["admin-projects"] });
+      // Public Home/Work/related lists and project pages are cached
+      // (staleTime) — refresh them too.
+      void qc.invalidateQueries({ predicate: isPublicProjectQuery });
     } finally {
       setTogglingId(null);
     }

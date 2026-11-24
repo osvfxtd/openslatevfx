@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
+import { setPreloaderCovering } from "@/lib/preloaderSignal";
+import { OptimizedImage } from "@/components/OptimizedImage";
 
 const SESSION_KEY = "openslate_preloader_seen";
 
@@ -135,6 +137,11 @@ export function Preloader() {
     // Wrapper starts fully opaque (black) — see FIX for Cause 1 above
     gsap.set(wrap,          { opacity: 1 });
 
+    // Tell the WebGL background the page is covered: it paints its first
+    // frame and then waits for the reveal instead of competing with this
+    // animation for the main thread / GPU (see lib/preloaderSignal.ts).
+    setPreloaderCovering(true);
+
     const obj = { val: 0 };
 
     const tl = gsap.timeline();
@@ -174,6 +181,8 @@ export function Preloader() {
       //    to 0.55s for a gentler reveal that further reduces flash risk on
       //    long-session reloads where GPU layers need to reinitialize.
       .to(wrap, { opacity: 0, duration: 0.55, ease: "power2.inOut" }, 2.50)
+      // The reveal starts now — let the background resume rendering.
+      .call(() => setPreloaderCovering(false), [], 2.50)
 
       // ── Phase 6: hide and release GPU layer (FIX for Cause 4) ─────────
       //    Called 80ms AFTER the fade completes (2.50 + 0.55 + 0.08 = 3.13).
@@ -189,7 +198,10 @@ export function Preloader() {
         }
       }, [], 3.13);
 
-    return () => { tl.kill(); };
+    return () => {
+      tl.kill();
+      setPreloaderCovering(false);
+    };
   }, [shouldAnimate]);
 
   return (
@@ -238,7 +250,7 @@ export function Preloader() {
           opacity: 0,
         }}
       >
-        <img
+        <OptimizedImage
           ref={logoRef}
           src={`${import.meta.env.BASE_URL}logo.png`}
           alt="Openslate"

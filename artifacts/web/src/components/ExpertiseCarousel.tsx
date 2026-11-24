@@ -10,13 +10,26 @@ import {
   isVimeo, getVimeoEmbedUrl,
   isGumlet, getGumletEmbedUrl,
   getVideoType,
+  postEmbedPlayback,
   VideoBackground,
 } from "@/components/VideoEmbed";
 import { openMobileLandscapeVideo } from "@/utils/mobileFullscreen";
+import { getWebpSibling } from "@/lib/imageSources";
 
 gsap.registerPlugin(ScrollTrigger);
 
 const CARD_VW = 70;
+
+/**
+ * Pause / resume an embedded player via the vendor postMessage API.
+ * Used so that slides which are fully invisible (opacity 0, two or more
+ * positions away from the active card) or the whole carousel when it has been
+ * scrolled off-screen stop decoding video in the background. Nothing visible
+ * changes — the cards that can actually be seen keep playing exactly as before.
+ */
+function setEmbedPlayback(iframe: HTMLIFrameElement | null | undefined, url: string, play: boolean) {
+  postEmbedPlayback(iframe, getVideoType(url), play);
+}
 
 /* ─────────────────────────────────────────────
    Reel Modal — fullscreen overlay with back btn
@@ -262,16 +275,58 @@ export function ExpertiseCarousel() {
   const headerRef   = useRef<HTMLDivElement>(null);
   const cardRefs    = useRef<HTMLDivElement[]>([]);
   const mediaRefs   = useRef<HTMLVideoElement[]>([]);
+  const iframeRefs  = useRef<(HTMLIFrameElement | null)[]>([]);
   const textRefs    = useRef<HTMLDivElement[]>([]);
   const progressRef = useRef<HTMLDivElement>(null);
   const dotsRef     = useRef<(HTMLSpanElement | null)[]>([]);
   const scanlineRef = useRef<HTMLDivElement>(null);
   const maskRef     = useRef<HTMLDivElement>(null);
   const activeRef   = useRef<number>(0);
+  const [activeIdx, setActiveIdx] = useState(0);
   const [mountedSlides, setMountedSlides] = useState<Set<number>>(() => new Set([0]));
   const [iframeVisible, setIframeVisible] = useState<Set<number>>(new Set());
   const markIframeLoaded = (idx: number) =>
     setIframeVisible(s => { const n = new Set(s); n.add(idx); return n; });
+
+  /* Is the pinned carousel anywhere in the viewport? While the user is on the
+     hero or further down the page, every embedded player in here is paused. */
+  const [sectionInView, setSectionInView] = useState(true);
+  useEffect(() => {
+    if (isMobile) return;
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const obs = new IntersectionObserver(
+      ([entry]) => setSectionInView(entry.isIntersecting),
+      { rootMargin: "200px 0px", threshold: 0 },
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [isMobile, services.length]);
+
+  /* Background-work control for the desktop carousel.
+     Playing: section on screen AND slide is the active one or its direct
+     neighbour (the ones taking part in the cross-fade). Everything else is
+     at opacity 0 and gets paused so it stops decoding video for nothing. */
+  useEffect(() => {
+    if (isMobile) return;
+    services.forEach((item, i) => {
+      if (!item.video_url) return;
+      const shouldPlay = sectionInView && Math.abs(i - activeIdx) <= 1;
+      const type = getVideoType(item.video_url);
+      if (type === "youtube" || type === "vimeo" || type === "gumlet") {
+        if (!iframeVisible.has(i)) return; // not loaded yet — autoplay param handles first play
+        setEmbedPlayback(iframeRefs.current[i], item.video_url, shouldPlay);
+      } else {
+        const v = mediaRefs.current[i];
+        if (!v) return;
+        /* Native <video>: only the active slide plays (unchanged behaviour),
+           but also pause it while the whole section is off-screen. */
+        const nativeShouldPlay = sectionInView && i === activeIdx;
+        if (nativeShouldPlay) { if (v.paused) v.play().catch(() => {}); }
+        else if (!v.paused) v.pause();
+      }
+    });
+  }, [isMobile, services, activeIdx, sectionInView, iframeVisible, mountedSlides]);
 
   useEffect(() => {
     mediaRefs.current.forEach((video, i) => {
@@ -304,6 +359,7 @@ export function ExpertiseCarousel() {
       if (newActive === activeRef.current) return;
       const prev = activeRef.current;
       activeRef.current = newActive;
+      setActiveIdx(newActive);
 
       const prevVideo = mediaRefs.current[prev];
       const nextVideo = mediaRefs.current[newActive];
@@ -509,6 +565,7 @@ export function ExpertiseCarousel() {
         });
         textRefs.current.forEach((t, i) => { if (i > 0) gsap.set(t, { y: 40, opacity: 0 }); });
         activeRef.current = 0;
+        setActiveIdx(0);
         tl = buildAll();
       }, 250);
     };
@@ -575,13 +632,21 @@ export function ExpertiseCarousel() {
                 {/* Full-card background — static poster image on mobile (more reliable than iframe video) */}
                 <div className="absolute inset-0 bg-[#0a0a0a]">
                   {item.poster_url ? (
-                    <img
-                      src={item.poster_url}
-                      alt=""
-                      aria-hidden="true"
-                      className="absolute inset-0 w-full h-full object-cover"
-                      style={{ opacity: 0.88 }}
-                    />
+                    <picture>
+                      {/* Same image, ~10x smaller, when a local WebP sibling exists */}
+                      {getWebpSibling(item.poster_url) && (
+                        <source srcSet={getWebpSibling(item.poster_url)!} type="image/webp" />
+                      )}
+                      <img
+                        src={item.poster_url}
+                        alt=""
+                        aria-hidden="true"
+                        className="absolute inset-0 w-full h-full object-cover"
+                        style={{ opacity: 0.88 }}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    </picture>
                   ) : item.video_url ? (
                     <VideoBackground src={item.video_url} poster={item.poster_url} contained />
                   ) : null}
@@ -829,6 +894,7 @@ export function ExpertiseCarousel() {
                       return (
                         <div className="absolute inset-0 overflow-hidden pointer-events-none">
                           <iframe
+                            ref={el => { iframeRefs.current[i] = el; }}
                             src={`https://www.youtube.com/embed/${ytId}?autoplay=1&mute=1&loop=1&playlist=${ytId}&controls=0&rel=0&playsinline=1&modestbranding=1&enablejsapi=1&disablekb=1`}
                             allow="autoplay; fullscreen"
                             onLoad={() => markIframeLoaded(i)}
@@ -860,6 +926,7 @@ export function ExpertiseCarousel() {
                       return (
                         <div className="absolute inset-0 overflow-hidden pointer-events-none">
                           <iframe
+                            ref={el => { iframeRefs.current[i] = el; }}
                             src={vimeoSrc}
                             allow="autoplay; fullscreen; picture-in-picture"
                             onLoad={() => markIframeLoaded(i)}
@@ -898,6 +965,7 @@ export function ExpertiseCarousel() {
                             height: `max(100%, calc(${CARD_VW}vw * 9 / 16))`,
                           }}>
                             <iframe
+                              ref={el => { iframeRefs.current[i] = el; }}
                               src={gumletSrc}
                               referrerPolicy="origin"
                               allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture; fullscreen"

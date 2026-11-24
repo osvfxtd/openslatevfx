@@ -27,6 +27,9 @@
 
     <link rel="icon" type="image/png" href="/logo.png" />
     <link rel="apple-touch-icon" href="/logo.png" />
+    <!-- The logo is the first thing the preloader paints — fetch it in parallel
+         with the JS bundles instead of waiting for React to mount. -->
+    <link rel="preload" as="image" href="/logo.webp" type="image/webp" fetchpriority="high" />
     <meta name="robots" content="index, follow" />
     <meta name="keywords" content="VFX studio, visual effects, film VFX, Pune VFX studio, compositing, CG animation, Unreal Engine, advertising VFX, Open Slate VFX" />
     <meta name="author" content="Open Slate VFX" />
@@ -34,10 +37,24 @@
     <meta name="twitter:site" content="@openslatevfx" />
 
     <!-- Preconnect to external domains for faster loads -->
-    <link rel="preconnect" href="https://player.vimeo.com" />
-    <link rel="preconnect" href="https://i.vimeocdn.com" />
-    <link rel="preconnect" href="https://play.gumlet.io" />
-    <link rel="preconnect" href="https://cdn.gumlet.com" />
+    <!-- Video player origins. A DNS lookup is cheap everywhere, but a full
+         preconnect (TCP + TLS) is only worth it where an embedded player will
+         actually load. Phones (< 768 px) show posters instead of autoplaying
+         players, so they skip the preconnects and save radio/CPU work. -->
+    <link rel="dns-prefetch" href="https://player.vimeo.com" />
+    <link rel="dns-prefetch" href="https://i.vimeocdn.com" />
+    <link rel="dns-prefetch" href="https://play.gumlet.io" />
+    <link rel="dns-prefetch" href="https://cdn.gumlet.com" />
+    <script>
+      if (window.innerWidth >= 768) {
+        ["https://player.vimeo.com", "https://play.gumlet.io"].forEach(function (h) {
+          var l = document.createElement("link");
+          l.rel = "preconnect";
+          l.href = h;
+          document.head.appendChild(l);
+        });
+      }
+    </script>
     <!-- NOTE: fonts.googleapis.com / fonts.gstatic.com preconnects intentionally
          removed. Fonts are served from @fontsource npm packages (same-origin
          bundled assets), so the Google Fonts CDN is never contacted. The unused

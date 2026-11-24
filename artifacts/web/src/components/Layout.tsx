@@ -1,6 +1,5 @@
 import { useLocation } from "wouter";
 import { useState, useEffect, useRef, lazy, Suspense } from "react";
-import FocusTrap from "focus-trap-react";
 import gsap from "gsap";
 import { cn } from "@/lib/utils";
 import { Menu, X, ArrowUp, Linkedin, Mail, MapPin } from "lucide-react";
@@ -9,12 +8,21 @@ import { BackgroundMusic } from "./BackgroundMusic";
 import { CONTACT_EMAIL } from "@/lib/constants";
 import { usePageTransition } from "./PageTransition";
 import { useSiteSettings } from "@/hooks/useSiteData";
+import { useIsMobile } from "@/hooks/useIsMobile";
+import { OptimizedImage } from "@/components/OptimizedImage";
 
-// Lazy-load DarkBackground so Three.js (~600 kB) splits into its own async
-// chunk and does not block the initial JS parse / first paint.
+// Lazy-load DarkBackground so it splits into its own async chunk and does not
+// block the initial JS parse / first paint. Three.js itself is imported inside
+// DarkBackground only on desktop + WebGL, so phones never download it.
 const DarkBackground = lazy(() =>
   import("./DarkBackground").then((m) => ({ default: m.DarkBackground }))
 );
+
+// focus-trap-react (+ focus-trap + tabbable, ~100 kB of source) is only needed
+// while the mobile slide-out menu is open. Load it as a separate chunk so it is
+// off the critical path, and only wrap the panel with it on phone viewports —
+// on desktop the panel is `md:hidden` and the trap was always inactive anyway.
+const FocusTrap = lazy(() => import("focus-trap-react"));
 
 const NAV_LINKS = [
   { href: "/", label: "Home", desc: "Welcome" },
@@ -37,6 +45,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const [showBackToTop, setShowBackToTop] = useState(false);
   const { navigateTo } = usePageTransition();
   const settings = useSiteSettings();
+  const isMobile = useIsMobile();
   const logoUrl = settings.logo_url || `${import.meta.env.BASE_URL}logo.png`;
   /* ── Glass effect + back-to-top: native scroll listener ── */
   useEffect(() => {
@@ -144,7 +153,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             onClick={() => navigateTo("/")}
             className="flex items-center gap-2.5 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm"
           >
-            <img
+            <OptimizedImage
               src={logoUrl}
               alt="Openslate Logo"
               className="h-8 w-8 object-contain"
@@ -223,14 +232,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
       />
 
       {/* Slide panel — wrapped in FocusTrap so keyboard users cannot tab outside the open menu */}
-      <FocusTrap
-        active={mobileOpen}
-        focusTrapOptions={{
-          returnFocusOnDeactivate: true,
-          allowOutsideClick: true,
-          escapeDeactivates: false,
-        }}
-      >
+      {(() => {
+      const mobilePanel = (
       <div
         className={cn(
           "fixed top-0 right-0 bottom-0 z-50 w-72 md:hidden flex flex-col transition-transform duration-400 ease-[cubic-bezier(0.32,0.72,0,1)]",
@@ -293,7 +296,23 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <p className="text-xs text-white/20 mt-1">Pune, India</p>
         </div>
       </div>
-      </FocusTrap>
+      );
+      if (!isMobile) return mobilePanel;
+      return (
+        <Suspense fallback={mobilePanel}>
+          <FocusTrap
+            active={mobileOpen}
+            focusTrapOptions={{
+              returnFocusOnDeactivate: true,
+              allowOutsideClick: true,
+              escapeDeactivates: false,
+            }}
+          >
+            {mobilePanel}
+          </FocusTrap>
+        </Suspense>
+      );
+      })()}
 
       <main className="flex-1 relative z-10">{children}</main>
 
@@ -368,7 +387,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   className="absolute inset-0 -m-2 rounded-full opacity-60 blur-xl group-hover:opacity-90 transition-opacity duration-500"
                   style={{ background: "radial-gradient(closest-side, rgba(74,222,128,0.35), transparent 70%)" }}
                 />
-                <img src={logoUrl} alt="Openslate Logo" className="relative h-11 w-11 object-contain shrink-0" />
+                <OptimizedImage src={logoUrl} alt="Openslate Logo" className="relative h-11 w-11 object-contain shrink-0" />
               </span>
               <span
                 className="text-xl tracking-[0.14em] text-white whitespace-nowrap"
@@ -389,12 +408,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
           {/* 2. Member of — fills the middle space */}
           <div className="xl:flex-1 min-w-0 md:col-start-2 md:row-start-1 lg:col-start-2 lg:row-start-1">
-            <h4
+            <h3
               className="text-[13px] mb-2 tracking-[0.36em] uppercase text-white/45"
               style={{ fontFamily: "'Poppins', sans-serif", fontWeight: 500 }}
             >
               Trusted Affiliations
-            </h4>
+            </h3>
             <p
               className="text-[16px] sm:text-[17px] text-white/45 mb-5 max-w-md"
               style={{ fontFamily: "'Poppins', sans-serif", fontWeight: 400 }}
@@ -434,12 +453,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
             {/* 3. Follow Us */}
             <div className="shrink-0 xl:w-[170px] xl:ml-[50px] lg:col-start-1 lg:row-start-2">
-              <h4
+              <h3
                 className="text-[13px] mb-4 tracking-[0.36em] uppercase text-white/45"
                 style={{ fontFamily: "'Poppins', sans-serif", fontWeight: 500 }}
               >
                 Follow
-              </h4>
+              </h3>
               <ul className="space-y-3">
                 {[
                   { label: "Vimeo", handle: "openslatevfx", href: "https://vimeo.com/openslatevfx", icon: <VimeoIcon size={18} /> },
@@ -470,12 +489,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
             {/* 4. Explore */}
             <div className="shrink-0 xl:w-[110px] xl:ml-[57px] lg:col-start-2 lg:row-start-2">
-              <h4
+              <h3
                 className="text-[13px] mb-4 tracking-[0.36em] uppercase text-white/45"
                 style={{ fontFamily: "'Poppins', sans-serif", fontWeight: 500 }}
               >
                 Explore
-              </h4>
+              </h3>
               <ul className="space-y-3 text-[17px]">
                 {NAV_LINKS.map((link) => (
                   <li key={link.href}>
@@ -497,12 +516,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
           {/* 5. Studio */}
           <div className="shrink-0 xl:w-[260px] xl:ml-[50px] md:col-start-2 md:row-start-2 lg:col-start-3 lg:row-start-1 lg:row-span-2">
-            <h4
+            <h3
               className="text-[13px] mb-4 tracking-[0.36em] uppercase text-white/45"
               style={{ fontFamily: "'Poppins', sans-serif", fontWeight: 500 }}
             >
               Studio
-            </h4>
+            </h3>
             <ul className="space-y-5 text-[17px]">
               <li>
                 <p className="text-[12px] tracking-[0.3em] uppercase text-white/35 mb-1.5">Correspondence</p>

@@ -3,6 +3,8 @@ import { usePageTransition } from "@/components/PageTransition";
 import {
   useGetProjectBySlug,
   useGetProjects,
+  getGetProjectBySlugQueryKey,
+  getGetProjectsQueryKey,
 } from "@workspace/api-client-react";
 import { Loader2, ArrowLeft, ArrowUpRight, Maximize2 } from "lucide-react";
 import { useRef, useEffect, useState } from "react";
@@ -15,6 +17,7 @@ import {
 import { openMobileLandscapeVideo } from "@/utils/mobileFullscreen";
 import { useSEO } from "@/hooks/useSEO";
 import { useMute } from "@/context/MuteContext";
+import { useIsMobile } from "@/hooks/useIsMobile";
 
 function LazyVideoBackground({
   src,
@@ -156,6 +159,12 @@ export default function ProjectDetail() {
   const [entered, setEntered] = useState(false);
   const [desktopHeroLoaded, setDesktopHeroLoaded] = useState(false);
   const [mobileHeroLoaded, setMobileHeroLoaded] = useState(false);
+  /* Mount ONLY the hero that is visible for this viewport. Previously both the
+     desktop (muted, ambient) and the mobile (unmuted, with controls) Gumlet
+     players were in the DOM with one hidden by CSS — a display:none iframe
+     still downloads and plays, so desktops streamed a second, audible copy of
+     the video and phones downloaded the full-viewport ambient player. */
+  const isMobile = useIsMobile();
 
   const { navigateTo } = usePageTransition();
 
@@ -166,7 +175,9 @@ export default function ProjectDetail() {
     return release;
   }, [registerActiveVideo]);
 
-  const { data: project, isLoading, error } = useGetProjectBySlug(slug);
+  const { data: project, isLoading, error } = useGetProjectBySlug(slug, {
+    query: { queryKey: getGetProjectBySlugQueryKey(slug), staleTime: 5 * 60 * 1000 },
+  });
 
   useSEO({
     title: project?.title
@@ -250,9 +261,16 @@ export default function ProjectDetail() {
     return removeExisting;
   }, [project, slug]);
 
-  const { data: relatedData } = useGetProjects({
-    limit: 6,
-    category: project?.category,
+  const relatedParams = { limit: 6, category: project?.category };
+  const { data: relatedData } = useGetProjects(relatedParams, {
+    // `enabled`: without it this fired once with category undefined (an
+    // unfiltered list that was immediately thrown away) and again once the
+    // project loaded — a wasted request on every project page.
+    query: {
+      queryKey: getGetProjectsQueryKey(relatedParams),
+      enabled: !!project,
+      staleTime: 5 * 60 * 1000,
+    },
   });
 
   useEffect(() => {
@@ -314,6 +332,7 @@ export default function ProjectDetail() {
       {gumletSrc && (
         <>
           {/* DESKTOP: full-viewport cinematic hero */}
+          {!isMobile && (
           <div className="relative w-full h-screen hero-entrance overflow-hidden hidden md:block bg-black">
             {/* Ambient background iframe — no player UI, pointer events off so it
                 never shows controls. Double-click the hero to open the real player. */}
@@ -437,8 +456,10 @@ export default function ProjectDetail() {
               )}
             </div>
           </div>
+          )}
 
           {/* MOBILE: card layout — title above, 16:9 video card, fullscreen button */}
+          {isMobile && (
           <div className="md:hidden pt-20 pb-6 px-4">
             {/* Top row: back + client logo */}
             <div className="flex items-center justify-between mb-6">
@@ -576,6 +597,7 @@ export default function ProjectDetail() {
               </button>
             </div>
           </div>
+          )}
         </>
       )}
 
@@ -583,6 +605,7 @@ export default function ProjectDetail() {
       {!gumletVideo && (
         <>
           {/* DESKTOP: full-viewport cinematic hero */}
+          {!isMobile && (
           <div className="relative w-full h-screen hero-entrance overflow-hidden hidden md:block bg-black">
             <VideoPlayer
               src={project.video_url}
@@ -666,8 +689,10 @@ export default function ProjectDetail() {
               )}
             </div>
           </div>
+          )}
 
           {/* MOBILE: card layout */}
+          {isMobile && (
           <div className="md:hidden pt-20 pb-6 px-4">
             {/* Top row: back + client logo */}
             <div className="flex items-center justify-between mb-6">
@@ -781,6 +806,7 @@ export default function ProjectDetail() {
               </div>
             )}
           </div>
+          )}
         </>
       )}
 

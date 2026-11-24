@@ -1,4 +1,5 @@
 import { TextReveal } from "@/components/TextReveal";
+import { OptimizedImage } from "@/components/OptimizedImage";
 import { useSEO } from "@/hooks/useSEO";
 import { useParallax } from "@/hooks/useParallax";
 import { TiltCard } from "@/components/TiltCard";
@@ -7,6 +8,8 @@ const craftingRealitiesWebP = `${import.meta.env.BASE_URL}images/crafting-realit
 const craftingRealitiesPng = `${import.meta.env.BASE_URL}images/crafting-realities.png`;
 const whoWeAreWebP = `${import.meta.env.BASE_URL}images/who-we-are.webp`;
 const whoWeArePng = `${import.meta.env.BASE_URL}images/who-we-are.png`;
+const missionRoomWebP = `${import.meta.env.BASE_URL}images/mission-room.webp`;
+const missionRoomPng = `${import.meta.env.BASE_URL}images/mission-room.png`;
 
 const PARA_STYLE = {
   color: "#C5C5C5",
@@ -115,7 +118,8 @@ export default function About() {
           </p>
         </div>
         <StudioImage
-            src={`${import.meta.env.BASE_URL}images/mission-room.png`}
+            srcWebP={missionRoomWebP}
+            src={missionRoomPng}
             alt="Open Slate VFX review room"
           />
       </section>
@@ -232,9 +236,11 @@ export default function About() {
                       className="w-48 h-48 mx-auto rounded-full mb-6 overflow-hidden relative flex items-center justify-center"
                       style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.14)", boxShadow: "0 4px 14px rgba(0,0,0,0.38), 0 12px 32px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.14)" }}
                     >
-                      <img
+                      <OptimizedImage
                         src={member.photo_url}
                         alt={member.name}
+                        loading="lazy"
+                        decoding="async"
                         className="w-full h-full object-cover grayscale opacity-70 group-hover:grayscale-0 transition-all duration-500 absolute inset-0"
                         onError={(e) => {
                           const img = e.currentTarget;

@@ -2,7 +2,8 @@
  * vite-plugin-font-preload
  *
  * Injects <link rel="preload" as="font"> tags for the critical above-the-fold
- * fonts (Oswald 400 + Poppins 400, latin subset only).
+ * fonts (Oswald 400 + Poppins 400 + Roboto 400, latin subset only). Roboto is
+ * the font of the header wordmark and the preloader, i.e. the very first paint.
  *
  * Build mode: discovers the actual hashed woff2 filenames from the emitted
  *             bundle so the preload href is always in sync — no stale hashes.
@@ -17,6 +18,7 @@ import fs from "fs";
 const CRITICAL_PATTERNS = [
   "oswald-latin-400-normal",
   "poppins-latin-400-normal",
+  "roboto-latin-400-normal",
 ];
 
 function makePreloadTag(href: string): string {
@@ -86,6 +88,7 @@ export function fontPreloadDev(): Plugin {
         const candidates = [
           "@fontsource/oswald/files/oswald-latin-400-normal.woff2",
           "@fontsource/poppins/files/poppins-latin-400-normal.woff2",
+          "@fontsource/roboto/files/roboto-latin-400-normal.woff2",
         ];
 
         const tags = candidates

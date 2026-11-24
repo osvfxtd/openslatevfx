@@ -1,13 +1,13 @@
 import { useState, useRef, useEffect, useMemo, memo } from "react";
 import { Link, useSearch } from "wouter";
-import { useGetProjects, GetProjectsCategory } from "@workspace/api-client-react";
+import { useGetProjects, getGetProjectsQueryKey, GetProjectsCategory } from "@workspace/api-client-react";
 import { cn } from "@/lib/utils";
 import { Loader2, Play, ArrowUpRight, Sparkles, X, Film } from "lucide-react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { TextReveal } from "@/components/TextReveal";
 import { TiltCard } from "@/components/TiltCard";
-import { getVideoType, getYouTubeId, getVimeoId, getGumletId, getGumletThumbnail } from "@/components/VideoEmbed";
+import { getVideoType, getYouTubeId, getVimeoId, getGumletThumbnail } from "@/components/VideoEmbed";
 import { useSEO } from "@/hooks/useSEO";
 
 
@@ -216,9 +216,14 @@ export default function Work() {
 
   const gridRef = useRef<HTMLDivElement>(null);
 
-  const { data: allData, isLoading } = useGetProjects({ limit: 100 });
+  const { data: allData, isLoading } = useGetProjects(
+    { limit: 100 },
+    /* Portfolio changes rarely — avoid refetching the full list every time the
+       user bounces between /work and a project page. */
+    { query: { queryKey: getGetProjectsQueryKey({ limit: 100 }), staleTime: 5 * 60 * 1000 } },
+  );
   const categoriesWithProjects = useMemo(
-    () => new Set(allData?.data?.map((p) => p.category) ?? []),
+    () => new Set<string>(allData?.data?.map((p) => p.category as string) ?? []),
     [allData?.data]
   );
   const filteredProjects = useMemo(() => {

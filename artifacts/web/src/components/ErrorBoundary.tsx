@@ -1,5 +1,5 @@
-import * as Sentry from "@sentry/react";
 import { Component, type ReactNode, type ErrorInfo } from "react";
+import { captureException } from "@/lib/sentry";
 
 interface Props {
   children: ReactNode;
@@ -26,9 +26,11 @@ export class ErrorBoundary extends Component<Props, State> {
     console.error("ErrorBoundary caught:", error, info.componentStack);
 
     // Capture to Sentry with full React component stack context.
-    // This fires in production (Sentry is disabled in dev via main.tsx init).
+    // This fires in production (Sentry is disabled in dev via src/lib/sentry.ts).
     // The eventId lets us surface a "Report Feedback" dialog if desired.
-    const eventId = Sentry.captureException(error, {
+    // Sentry is loaded lazily, so the id resolves asynchronously; the fallback
+    // UI shows it as soon as it is available.
+    void captureException(error, {
       contexts: {
         react: {
           componentStack: info.componentStack ?? "(unavailable)",
@@ -37,8 +39,9 @@ export class ErrorBoundary extends Component<Props, State> {
       tags: {
         source: "error-boundary",
       },
+    }).then((eventId) => {
+      if (eventId) this.setState({ eventId });
     });
-    this.setState({ eventId });
   }
 
   render() {

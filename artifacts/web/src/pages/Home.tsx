@@ -1,5 +1,5 @@
 import { useRef, useEffect, useState, useCallback, memo } from "react";
-import { useGetProjects } from "@workspace/api-client-react";
+import { useGetProjects, getGetProjectsQueryKey } from "@workspace/api-client-react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { ExpertiseCarousel } from "@/components/ExpertiseCarousel";
 import { ShowreelModal } from "@/components/ShowreelModal";
-import { VideoBackground, VideoPlayer, getVideoType, getYouTubeId, getVimeoId, getGumletThumbnail } from "@/components/VideoEmbed";
+import { VideoBackground, getVideoType, getYouTubeId, getVimeoId, getGumletThumbnail } from "@/components/VideoEmbed";
 import { BeforeAfterSlider } from "@/components/BeforeAfterSlider";
 import { openMobileLandscapeVideo } from "@/utils/mobileFullscreen";
 import { usePageTransition } from "@/components/PageTransition";
@@ -21,6 +21,8 @@ import { useCounter } from "@/hooks/useCounter";
 import { TiltCard } from "@/components/TiltCard";
 import { useSiteSettings } from "@/hooks/useSiteData";
 import { useSEO } from "@/hooks/useSEO";
+import { useIsMobile } from "@/hooks/useIsMobile";
+import { OptimizedImage } from "@/components/OptimizedImage";
 
 /* ── Split text into per-character spans ── */
 function SplitChars({ text, className }: { text: string; className?: string }) {
@@ -219,10 +221,19 @@ export default function Home() {
   const parallax3 = useRef<HTMLDivElement>(null);
   const [showreel, setShowreel] = useState(false);
   const s = useSiteSettings();
+  /* JS-side breakpoint so the desktop-only hero video and the mobile-only hero
+     art are mounted exclusively — the CSS `hidden md:block` / `md:hidden`
+     classes stay in place, this just stops the hidden branch from existing. */
+  const isMobile = useIsMobile();
 
   const { navigateTo } = usePageTransition();
 
-  const { data: projectsData } = useGetProjects({ featured: "true", limit: 20 });
+  const { data: projectsData } = useGetProjects(
+    { featured: "true", limit: 20 },
+    /* Featured list changes rarely — keep it fresh for 5 min so returning to
+       the home page from /work does not refetch the same payload. */
+    { query: { queryKey: getGetProjectsQueryKey({ featured: "true", limit: 20 }), staleTime: 5 * 60 * 1000 } },
+  );
 
   useEffect(() => {
     if (!projectsData?.data?.length || !featuredGridRef.current) return;
@@ -543,8 +554,10 @@ export default function Home() {
             }}
           />
 
-          {/* Full-bleed hero background video — desktop only */}
-          {s.showreel_url && (
+          {/* Full-bleed hero background video — desktop only.
+              Not mounted at all on phones: a display:none iframe/video still
+              downloads its player + poster, which was pure waste on mobile. */}
+          {s.showreel_url && !isMobile && (
             <div
               className="absolute inset-0 z-[1] pointer-events-none hidden md:block"
               style={{ opacity: 1, backgroundColor: "#000" }}
@@ -554,6 +567,7 @@ export default function Home() {
           )}
 
           {/* Mobile hero — cinematic logo + static heading layout */}
+          {isMobile && (
           <div className="absolute inset-0 z-[1] md:hidden" aria-hidden="true">
             {/* Deep cinematic base */}
             <div
@@ -591,7 +605,7 @@ export default function Home() {
               <div className="absolute rounded-full border border-white/[0.12] logo-ring" style={{ width: 122, height: 122, top: "50%", left: "50%", transform: "translate(-50%,-50%)", animationDelay: "0.8s" }} />
               <div className="absolute rounded-full" style={{ width: 60, height: 60, top: "50%", left: "50%", transform: "translate(-50%,-50%)", background: "radial-gradient(circle, rgba(120,150,255,0.06) 0%, transparent 70%)" }} />
               {/* Logo */}
-              <img
+              <OptimizedImage
                 src="/logo.png"
                 alt="Open Slate VFX"
                 style={{
@@ -623,8 +637,10 @@ export default function Home() {
               style={{ background: "linear-gradient(to top, rgba(0,0,0,0.92) 0%, transparent 100%)" }}
             />
           </div>
+          )}
 
           {/* Mobile hero — WE CRAFT heading + buttons, static center-below-logo */}
+          {isMobile && (
           <div
             ref={mobileHeroContentRef}
             className="absolute left-0 right-0 z-[4] md:hidden flex flex-col items-center px-8"
@@ -693,6 +709,7 @@ export default function Home() {
               </button>
             </div>
           </div>
+          )}
         </div>
 
         {/* ── Parallax Layer 2 — mid atmospheric glow ── */}
@@ -715,6 +732,7 @@ export default function Home() {
         />
 
         {/* Hero content — bottom-left corner, slides in after preloader — desktop only */}
+        {!isMobile && (
         <div
           ref={heroContentRef}
           className="hero-content absolute bottom-10 left-8 md:bottom-14 md:left-14 z-20 hidden md:block"
@@ -782,6 +800,7 @@ export default function Home() {
             </div>
           </div>
         </div>
+        )}
 
         {/* Scroll indicator */}
         <div
@@ -944,9 +963,9 @@ export default function Home() {
                       <item.icon size={18} />
                     </div>
                     <div>
-                      <h4 className="font-bold text-base mb-1 text-foreground group-hover:text-white transition-colors duration-300 tracking-wider">
+                      <h3 className="font-bold text-base mb-1 text-foreground group-hover:text-white transition-colors duration-300 tracking-wider">
                         {item.title}
-                      </h4>
+                      </h3>
                       <p className="font-editorial text-sm" style={{ color: "rgba(255,255,255,0.40)", lineHeight: "1.85", letterSpacing: "0.02em" }}>
                         {item.desc}
                       </p>

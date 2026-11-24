@@ -4,6 +4,7 @@ import cors from "cors";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import router from "./routes";
+import { compressJson } from "./lib/compressJson";
 
 const app: Express = express();
 
@@ -87,7 +88,7 @@ const globalLimiter = rateLimit({
   message: { error: "Too many requests. Please slow down and try again shortly." },
 });
 
-app.use("/api", globalLimiter, router);
+app.use("/api", compressJson, globalLimiter, router);
 
 // ── Sentry error handler ─────────────────────────────────────────────────────
 // Must come AFTER routes and BEFORE the generic error handler so it captures

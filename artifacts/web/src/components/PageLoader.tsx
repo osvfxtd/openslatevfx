@@ -2,6 +2,14 @@
 // Used as the Suspense fallback while lazy page chunks download.
 export function PageLoader() {
   return (
+    <>
+    {/* Invisible in-flow spacer (the overlay below covers the screen). The
+        overlay is position:fixed and takes no space, so without this <main>
+        collapsed to zero height while a page chunk loaded, the footer moved
+        up under the overlay and was then shoved down when the page arrived —
+        a large layout shift (CLS ≈ 0.9) on every first load. Reserving one
+        screen keeps the footer below the fold the whole time. */}
+    <div aria-hidden="true" style={{ minHeight: "100vh" }} />
     <div
       style={{
         position: "fixed",
@@ -44,5 +52,6 @@ export function PageLoader() {
         }
       `}</style>
     </div>
+    </>
   );
 }

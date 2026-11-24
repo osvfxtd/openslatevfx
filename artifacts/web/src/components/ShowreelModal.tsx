@@ -318,6 +318,7 @@ export function ShowreelModal({
             ref={videoRef}
             loop
             playsInline
+            preload="none"
             className="w-full h-full object-cover"
             src={videoSrc}
           />

@@ -74,11 +74,41 @@ export default defineConfig({
     target: ["chrome85", "safari14", "firefox82"],
     rollupOptions: {
       output: {
-        manualChunks: {
-          "vendor-three": ["three"],
-          "vendor-gsap": ["gsap"],
-          "vendor-query": ["@tanstack/react-query"],
-          "vendor-recharts": ["recharts"],
+        // Function form on purpose. With the object form Rollup hoisted
+        // shared dependencies of recharts (react-dom, clsx, react-is …) INTO
+        // the "vendor-recharts" chunk, which made the main entry import that
+        // chunk — i.e. every visitor downloaded ~107 kB gz of admin-only
+        // charting on every page. Explicit routing keeps each vendor chunk
+        // to exactly its own package family; anything shared stays in the
+        // entry/common chunks so no public page depends on recharts.
+        manualChunks(id) {
+          if (!id.includes("node_modules")) return undefined;
+          const pkg = (name: string) => new RegExp(`[\\/]node_modules[\\/]${name}[\\/]`).test(id);
+          // React runtime + the tiny helpers every page needs. Named explicitly
+          // so Rollup can never fold them into a feature chunk.
+          if (
+            pkg("react") || pkg("react-dom") || pkg("scheduler") ||
+            pkg("react-is") || pkg("prop-types") || pkg("clsx")
+          ) {
+            return "vendor-react";
+          }
+          if (pkg("three")) return "vendor-three";
+          if (pkg("gsap") || pkg("@gsap[\\/]react")) return "vendor-gsap";
+          if (pkg("@tanstack[\\/](react-)?query(-core)?")) return "vendor-query";
+          if (
+            pkg("recharts") ||
+            pkg("recharts-scale") ||
+            pkg("react-smooth") ||
+            pkg("victory-vendor") ||
+            pkg("decimal\\.js-light") ||
+            pkg("d3-[a-z-]+") ||
+            pkg("internmap") ||
+            // used by recharts only (verified: no other importer in the graph)
+            pkg("lodash") || pkg("fast-equals") || pkg("eventemitter3") || pkg("tiny-invariant")
+          ) {
+            return "vendor-recharts";
+          }
+          return undefined;
         },
       },
     },
